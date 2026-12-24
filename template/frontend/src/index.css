@@ -155,6 +155,10 @@ button.ghost {
   border-bottom: 1px solid var(--border);
 }
 
+.app-name {
+  font-weight: 600;
+}
+
 .app-nav {
   display: flex;
   flex: 1 1 auto;

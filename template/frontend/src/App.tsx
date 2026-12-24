@@ -21,7 +21,7 @@ export default function App() {
             <ClerkSession />
           </ClerkProvider>
         ) : (
-          <Workspace userName="Local development" token={noToken} />
+          <Workspace token={noToken} />
         )}
       </ThemeProvider>
     </LangProvider>
@@ -52,13 +52,13 @@ function ClerkSession() {
   )
 }
 
-function Workspace({ userName, token, onLogout }: { userName: string; token: TokenSource; onLogout?: () => void }) {
+function Workspace({ userName, token, onLogout }: { userName?: string; token: TokenSource; onLogout?: () => void }) {
   const { t } = useI18n()
   const sections = [{ id: 'items', label: t('section.items') }]
   const [section, setSection] = useState(sections[0].id)
 
   return (
-    <AppShell userName={userName} sections={sections} active={section} onSelect={setSection} onLogout={onLogout}>
+    <AppShell userName={userName ?? t('user.local')} sections={sections} active={section} onSelect={setSection} onLogout={onLogout}>
       <Items token={token} />
     </AppShell>
   )

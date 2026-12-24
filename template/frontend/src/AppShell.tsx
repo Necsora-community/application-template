@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
+import { appName } from './app'
 import { LANGUAGES, useI18n } from './i18n'
 import { useTheme } from './theme'
 
@@ -45,6 +46,7 @@ export default function AppShell({ userName, sections, active, onSelect, onLogou
   return (
     <div className="app">
       <header className="app-header">
+        <span className="app-name">{appName}</span>
         <nav aria-label={t('nav.label')} className="app-nav">
           {sections.map((s) => (
             <button

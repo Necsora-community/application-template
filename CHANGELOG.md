@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.2
+
+- The application name is shown in the top bar, the item field has a placeholder and the local
+  user name is translated.
+
 ## 0.2.1
 
 - Clerk sign-in moved from the unsupported `@clerk/clerk-react` to `@clerk/react`.

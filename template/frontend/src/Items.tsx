@@ -36,7 +36,7 @@ export default function Items({ token }: { token: TokenSource }) {
   return (
     <>
       <form className="row" onSubmit={(e) => void add(e)}>
-        <input aria-label={t('items.name')} value={name} maxLength={200} onChange={(e) => setName(e.target.value)} />
+        <input aria-label={t('items.name')} placeholder={t('items.placeholder')} value={name} maxLength={200} onChange={(e) => setName(e.target.value)} />
         <button type="submit">{t('items.add')}</button>
       </form>
       {error && (
