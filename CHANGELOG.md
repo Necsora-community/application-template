@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- component-template is pinned to its release `v0.6.0` instead of a commit.
+
 ## 0.4.0
 
 - `necsora-identity` 0.10: the fixed user roles are gone; new screen for groups and their members.
