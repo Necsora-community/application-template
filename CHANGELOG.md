@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.2
+
+- Fix: in 0.7.1 the question for the Clerk secret key failed with "Required" before you could type.
+  With `--defaults`, `copier update` now needs `--data clerk_secret_key=...`.
+
 ## 0.7.1
 
 - The Clerk secret key is shown while you type it. It is still not saved in `.copier-answers.yml`.
