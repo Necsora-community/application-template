@@ -18,8 +18,9 @@ COMPOSE := docker compose -p {{ app_name }} -f deploy/docker-compose.yaml
 GATEWAY_PORT ?= 8000
 export GATEWAY_PORT
 
-# AUTH=oidc makes the components check tokens (OIDC_ISSUER_URL and OIDC_AUDIENCE in deploy/.env)
-AUTH ?= none
+# The components check tokens (OIDC_ISSUER_URL and OIDC_AUDIENCE in deploy/.env).
+# AUTH=none turns it off, for local use only
+AUTH ?= oidc
 
 # Generate the application's own component (only once)
 component:

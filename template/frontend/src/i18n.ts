@@ -5,7 +5,6 @@ export type Lang = 'it' | 'en'
 // Italian is the starting language and the reference: add a new text here and in `en`.
 const it = {
   'nav.label': 'Menu principale',
-  'section.items': 'Elementi',
   'section.users': 'Utenti',
   'section.groups': 'Gruppi',
   'section.agents': 'Agenti',
@@ -20,8 +19,6 @@ const it = {
   'list.empty': 'Ancora niente.',
   'error.load': 'Non riesco a caricare i dati.',
   'error.save': 'Non riesco a salvare. Controlla i dati e riprova.',
-  'items.name': 'Nome',
-  'items.placeholder': 'Nome del nuovo elemento',
   'users.name': 'Nome',
   'users.email': 'Email',
   'users.deactivate': 'Disattiva',
@@ -51,7 +48,6 @@ export type MessageKey = keyof typeof it
 
 const en: Record<MessageKey, string> = {
   'nav.label': 'Main menu',
-  'section.items': 'Items',
   'section.users': 'Users',
   'section.groups': 'Groups',
   'section.agents': 'Agents',
@@ -66,8 +62,6 @@ const en: Record<MessageKey, string> = {
   'list.empty': 'Nothing yet.',
   'error.load': 'Cannot load the data.',
   'error.save': 'Cannot save. Check the data and try again.',
-  'items.name': 'Name',
-  'items.placeholder': 'Name of the new item',
   'users.name': 'Name',
   'users.email': 'Email',
   'users.deactivate': 'Deactivate',

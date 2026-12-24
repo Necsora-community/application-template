@@ -9,6 +9,7 @@ copier copy gh:necsora-community/application-template my-app
 cd my-app
 make component   # generates the app's component from component-template
 make validate
+# then configure sign-in (see the app's README), or try without it: make up AUTH=none
 make up
 make frontend-install frontend-dev   # in another terminal
 ```

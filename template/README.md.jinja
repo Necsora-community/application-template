@@ -22,6 +22,9 @@ Python {{ python_version }} in a virtual environment for `make test`.
 
 ## Start
 
+The application is protected: before `make up`, configure [sign-in](#sign-in-and-authentication).
+To try it without sign-in, on your machine only, use `make up AUTH=none`.
+
 ```bash
 make component   # only once, then commit the result
 make validate
@@ -41,7 +44,7 @@ make frontend-install
 make frontend-dev     # http://localhost:5173 (give it the same GATEWAY_PORT)
 ```
 
-The frontend has an example screen on the `items` resource of `{{ component_name }}`, screens
+The frontend has screens
 for the users, groups and agents kept by `necsora-identity`, and one to install modules. After changing an API run
 `make api-types`.
 
@@ -64,7 +67,8 @@ The register calls the module with the token of whoever asks, so installing need
 Install `necsora-identity` in each tenant: it creates the `admin` and `users` groups. Members of
 a module's `admin` group have all the permissions the module declared.
 
-**By default authentication is disabled** (`AUTH_MODE=none`): for local use only.
+**Authentication is on by default.** `AUTH=none` turns it off: anyone who reaches the gateway can
+then read and change everything, so use it on your machine only.
 
 ## Sign-in and authentication
 
@@ -94,7 +98,7 @@ components, which check it.
    OIDC_AUDIENCE={{ app_name }}
    ```
 
-4. `make up AUTH=oidc`
+4. `make up`
 
 To keep the session token unchanged, put the claims in a
 [JWT template](https://clerk.com/docs/guides/sessions/jwt-templates) instead and set its name in

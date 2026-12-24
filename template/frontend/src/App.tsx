@@ -6,7 +6,6 @@ import { createApi, type TokenSource } from './api/client'
 import AppShell from './AppShell'
 import { useI18n } from './i18n'
 import Groups from './Groups'
-import Items from './Items'
 import LangProvider from './LangProvider'
 import Modules from './Modules'
 import ThemeProvider from './ThemeProvider'
@@ -63,13 +62,12 @@ function Workspace({ userName, token, onLogout }: { userName?: string; token: To
   const { t } = useI18n()
   const api = useMemo(() => createApi(token), [token])
   const sections = [
-    { id: 'items', label: t('section.items') },
     { id: 'users', label: t('section.users') },
     { id: 'groups', label: t('section.groups') },
     { id: 'agents', label: t('section.agents') },
     { id: 'modules', label: t('section.modules') },
   ]
-  const [section, setSection] = useState('items')
+  const [section, setSection] = useState('users')
 
   return (
     <AppShell
@@ -79,16 +77,14 @@ function Workspace({ userName, token, onLogout }: { userName?: string; token: To
       onSelect={setSection}
       onLogout={onLogout}
     >
-      {section === 'users' ? (
-        <Users api={api} />
-      ) : section === 'groups' ? (
+      {section === 'groups' ? (
         <Groups api={api} />
       ) : section === 'agents' ? (
         <Agents api={api} />
       ) : section === 'modules' ? (
         <Modules api={api} />
       ) : (
-        <Items api={api} />
+        <Users api={api} />
       )}
     </AppShell>
   )

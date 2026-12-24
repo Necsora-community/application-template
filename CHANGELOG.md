@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.2
+
+- **Authentication is on by default**: `make up` and `make deploy` need `OIDC_ISSUER_URL` and
+  `OIDC_AUDIENCE` in `deploy/.env`. `AUTH=none` turns it off.
+- The example "items" screen is gone: the app opens on the users. The component keeps its API.
+
 ## 0.4.1
 
 - component-template is pinned to its release `v0.6.0` instead of a commit.

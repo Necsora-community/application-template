@@ -3,7 +3,6 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import App from './App'
 
-const items = [{ id: '1', name: 'First', createdAt: '' }]
 const users = [
   { id: 'u1', email: 'ada@example.com', displayName: 'Ada', status: 'active' },
 ]
@@ -16,13 +15,7 @@ beforeEach(() => {
     requests.push(request.clone())
     if (request.method !== 'GET') return Response.json({}, { status: 201 })
     const path = new URL(request.url).pathname
-    const list = path.endsWith('/items')
-      ? items
-      : path.endsWith('/groups')
-        ? groups
-        : path.endsWith('/users')
-          ? users
-          : []
+    const list = path.endsWith('/groups') ? groups : path.endsWith('/users') ? users : []
     return Response.json({ items: list, nextCursor: null })
   })
 })
@@ -30,19 +23,6 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
-})
-
-it('lists the items and adds one', async () => {
-  render(<App />)
-
-  expect(await screen.findByText('First')).toBeTruthy()
-  fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Second' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Aggiungi' }))
-
-  await vi.waitFor(() => expect(requests.some((r) => r.method === 'POST')).toBe(true))
-  const post = requests.find((r) => r.method === 'POST')!
-  expect(post.url).toContain('/api/app/v1/{% if multi_tenant %}tenants/demo/{% endif %}items')
-  expect(await post.json()).toEqual({ name: 'Second' })
 })
 
 it('lists the users and deactivates one', async () => {
