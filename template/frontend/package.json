@@ -14,7 +14,7 @@
     "deploy": "npm run build && wrangler deploy"
   },
   "dependencies": {
-    "@clerk/clerk-react": "^5.61.11",
+    "@clerk/react": "^6.22.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

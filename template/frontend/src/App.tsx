@@ -1,4 +1,4 @@
-import { ClerkProvider, SignIn, useAuth, useClerk, useUser } from '@clerk/clerk-react'
+import { ClerkProvider, SignIn, useAuth, useClerk, useUser } from '@clerk/react'
 import { useCallback, useState } from 'react'
 
 import type { TokenSource } from './api/client'
