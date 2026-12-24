@@ -4,6 +4,7 @@ _answers_file: .copier-answers.yml
 # holds what the user wrote: an update never rewrites it
 _skip_if_exists:
   - deploy/.env
+  - frontend/.env.local
 
 _message_after_copy: |
   Application "{{ app_name }}" created in {{ _copier_conf.dst_path }}
@@ -54,6 +55,17 @@ multi_tenant:
   type: bool
   help: Will the application serve several organizations (tenants)?
   default: true
+
+clerk_publishable_key:
+  type: str
+  help: >-
+    Publishable key of your Clerk instance (pk_test_... or pk_live_...), to turn sign-in on.
+    Leave empty to add it later
+  default: ""
+  validator: >-
+    {% if clerk_publishable_key and not (clerk_publishable_key | regex_search('^pk_(test|live)_[A-Za-z0-9+/]+={0,2}$')) %}
+    A Clerk publishable key starts with pk_test_ or pk_live_; leave empty to add it later
+    {% endif %}
 
 clerk_secret_key:
   type: str

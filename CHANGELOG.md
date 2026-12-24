@@ -2,8 +2,9 @@
 
 ## 0.6.0
 
-- The template asks for the Clerk secret key (optional) and writes it to `deploy/.env`, which is
-  not committed. It is not kept in `.copier-answers.yml`, and an update never rewrites the file.
+- The template asks for the two Clerk keys (optional). From the publishable key it fills in
+  `frontend/.env.local` and the issuer in `deploy/.env`; the secret key goes only to `deploy/.env`
+  and is not kept in `.copier-answers.yml`. Neither file is committed or rewritten by an update.
 
 ## 0.5.0
 

@@ -90,13 +90,13 @@ components, which check it.
    }
    ```
 
-2. In `frontend/.env.local`:
+2. In `frontend/.env.local` (already there if you gave the template the publishable key):
 
    ```
    VITE_CLERK_PUBLISHABLE_KEY=pk_test_...
    ```
 
-3. In `deploy/.env`, created by the template if you gave it the Clerk secret key (the issuer is the Frontend API URL shown by Clerk):
+3. In `deploy/.env`, already filled in if you gave the template the Clerk keys (the issuer is the Frontend API URL shown by Clerk):
 
    ```
    OIDC_ISSUER_URL=https://your-instance.clerk.accounts.dev
