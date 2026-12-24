@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0
+
+- `necsora-identity` 0.10: the fixed user roles are gone; new screen for groups and their members.
+- New component, named after the application: the register of installed modules
+  (`/v1/tenants/{tenantId}/modules`), with a screen to install and uninstall them.
+- `make component` uses component-template 0.6.0, so the application's component can be installed.
+- The default session scope includes `<app>:read`; update the claims in Clerk.
+- Existing applications: `copier update`, then rebuild (`make up`) and install `necsora-identity`
+  in each tenant. The upgrade of identity drops the stored user roles.
+
 ## 0.3.1
 
 - Sign-in setup: the claims go in the Clerk session token; a JWT template is optional.

@@ -5,8 +5,9 @@ import App from './App'
 
 const items = [{ id: '1', name: 'First', createdAt: '' }]
 const users = [
-  { id: 'u1', email: 'ada@example.com', displayName: 'Ada', role: 'member', status: 'active' },
+  { id: 'u1', email: 'ada@example.com', displayName: 'Ada', status: 'active' },
 ]
+const groups = [{ id: 'g1', name: 'admin', module: 'necsora-identity', predefined: true }]
 const requests: Request[] = []
 
 beforeEach(() => {
@@ -14,7 +15,15 @@ beforeEach(() => {
   vi.stubGlobal('fetch', async (request: Request) => {
     requests.push(request.clone())
     if (request.method !== 'GET') return Response.json({}, { status: 201 })
-    return Response.json({ items: request.url.includes('/items') ? items : users, nextCursor: null })
+    const path = new URL(request.url).pathname
+    const list = path.endsWith('/items')
+      ? items
+      : path.endsWith('/groups')
+        ? groups
+        : path.endsWith('/users')
+          ? users
+          : []
+    return Response.json({ items: list, nextCursor: null })
   })
 })
 
@@ -46,6 +55,33 @@ it('lists the users and deactivates one', async () => {
   await vi.waitFor(() =>
     expect(requests.map((r) => r.url)).toContainEqual(
       expect.stringContaining('/api/identity/v1/tenants/demo/users/u1/deactivation'),
+    ),
+  )
+})
+
+it('adds a user to a group', async () => {
+  render(<App />)
+  fireEvent.click(screen.getByRole('button', { name: 'Gruppi' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Membri' }))
+
+  await screen.findByRole('option', { name: 'Ada' })
+  fireEvent.change(screen.getByLabelText('Aggiungi utente'), { target: { value: 'u1' } })
+
+  await vi.waitFor(() =>
+    expect(requests.filter((r) => r.method === 'PUT').map((r) => r.url)).toContainEqual(
+      expect.stringContaining('/api/identity/v1/tenants/demo/groups/g1/members/u1'),
+    ),
+  )
+})
+
+it('installs a module', async () => {
+  render(<App />)
+  fireEvent.click(screen.getByRole('button', { name: 'Moduli' }))
+  fireEvent.click((await screen.findAllByRole('button', { name: 'Installa' }))[0])
+
+  await vi.waitFor(() =>
+    expect(requests.filter((r) => r.method === 'PUT').map((r) => r.url)).toContainEqual(
+      expect.stringContaining('/api/modules/v1/tenants/demo/modules/necsora-identity'),
     ),
   )
 })

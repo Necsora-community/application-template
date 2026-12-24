@@ -14,6 +14,19 @@ for multi in true false; do
     --data "multi_tenant=$multi" "$TEMPLATE" "$app" > /dev/null
   make -C "$app" component validate deploy frontend-install frontend-check
   docker compose -f "$app/deploy/docker-compose.yaml" config --quiet
+  # a multi-tenant component can be installed per tenant
+  if [ "$multi" = true ]; then
+    grep -q "/v1/tenants/{tenantId}/installation" "$app/components/sample-core/api/openapi.yaml"
+  fi
+  # lint and tests of the module register
+  (
+    cd "$app/components/sample/backend"
+    uv venv -q "$WORK/venv-$multi"
+    export VIRTUAL_ENV="$WORK/venv-$multi"
+    uv pip install -q -e ".[dev]"
+    "$VIRTUAL_ENV/bin/ruff" check . && "$VIRTUAL_ENV/bin/ruff" format --check .
+    "$VIRTUAL_ENV/bin/pytest" -q -p no:cacheprovider
+  )
   # the committed API types are the ones of the OpenAPI files
   cp -r "$app/frontend/src/api" "$WORK/api-$multi"
   make -C "$app" api-types > /dev/null

@@ -13,7 +13,11 @@ resources:
 
 components:
   - name: necsora-identity
-    version: ^0.5
+    version: ^0.10
+
+  # Register of the modules installed in each application tenant
+  - name: {{ app_name }}
+    source: ./components/{{ app_name }}
 
   # The application's own logic (see `make component`)
   - name: {{ component_name }}
@@ -25,5 +29,7 @@ gateway:
   routes:
     - component: necsora-identity
       path: /identity
+    - component: {{ app_name }}
+      path: /modules
     - component: {{ component_name }}
       path: /app

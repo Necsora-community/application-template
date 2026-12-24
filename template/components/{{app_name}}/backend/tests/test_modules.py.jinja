@@ -1,0 +1,100 @@
+import io
+import json
+import urllib.request
+from pathlib import Path
+
+import pytest
+import yaml
+from fastapi.testclient import TestClient
+from necsora_core.testing import LocalIssuer
+
+from module_register import COMPONENT
+from module_register.main import build_app
+from module_register.settings import Settings
+
+BASE = "/v1/tenants/fit-point/modules"
+CONTRACT = Path(__file__).parent.parent.parent / "api" / "openapi.yaml"
+
+
+class Answer(io.BytesIO):
+    status = 200
+
+
+@pytest.fixture
+def calls(monkeypatch):
+    """Stands for the modules: answers their installation operations."""
+    seen = []
+
+    def urlopen(request, timeout):
+        seen.append(request)
+        state = {"version": "0.10.0", "requires": {}, "installedVersion": "0.10.0"}
+        return Answer(json.dumps(state).encode())
+
+    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+    return seen
+
+
+@pytest.fixture
+def issuer():
+    return LocalIssuer(audience=COMPONENT)
+
+
+@pytest.fixture
+def client(tmp_path, issuer):
+    app = build_app(
+        Settings(
+            _env_file=None,
+            db_url=f"sqlite:///{tmp_path / 'test.db'}",
+            auth_mode="oidc",
+            oidc_issuer_url="https://issuer.test",
+            oidc_audience=COMPONENT,
+        )
+    )
+    issuer.install(app)
+    with TestClient(app) as test_client:
+        yield test_client
+
+
+def headers(issuer, *actions, customer="customer-a"):
+    scopes = [f"{COMPONENT}:{action}" for action in actions]
+    return issuer.headers("user-1", scopes=scopes, customer=customer)
+
+
+def test_install_list_and_uninstall(client, issuer, calls):
+    auth = headers(issuer, "read", "write")
+    assert client.put(f"{BASE}/necsora-identity", headers=auth).status_code == 200
+    items = client.get(BASE, headers=auth).json()["items"]
+    assert [(i["name"], i["version"]) for i in items] == [("necsora-identity", "0.10.0")]
+    # the module is called with the caller's own token
+    assert {c.get_header("Authorization") for c in calls} == {auth["Authorization"]}
+
+    other = headers(issuer, "read", customer="customer-b")
+    assert client.get(BASE, headers=other).json()["items"] == []
+
+    assert client.delete(f"{BASE}/necsora-identity", headers=auth).status_code == 204
+    assert client.get(BASE, headers=auth).json()["items"] == []
+
+
+def test_changes_need_the_write_scope(client, issuer, calls):
+    response = client.put(f"{BASE}/necsora-identity", headers=headers(issuer, "read"))
+    assert response.status_code == 403
+    assert calls == []
+
+
+def test_unknown_module(client, issuer):
+    response = client.put(f"{BASE}/nothing", headers=headers(issuer, "write"))
+    assert response.status_code == 404
+
+
+def test_contract_and_implementation_have_the_same_operations(client):
+    def operations(spec):
+        return {
+            (method, path, operation["operationId"])
+            for path, item in spec["paths"].items()
+            if path.startswith("/v1/")
+            for method, operation in item.items()
+            if method in {"get", "put", "post", "patch", "delete"}
+        }
+
+    contract = yaml.safe_load(CONTRACT.read_text(encoding="utf-8"))
+    assert operations(contract) == operations(client.app.openapi())

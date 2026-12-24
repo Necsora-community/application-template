@@ -22,6 +22,8 @@ app_name:
     Use kebab-case: lowercase letters, digits and single dashes, starting with a letter
     {% elif app_name | length > 35 %}
     Use at most 35 characters
+    {% elif app_name in ['db', 'bus', 'gateway', 'necsora-identity'] %}
+    This name is already used in application.yaml
     {% endif %}
 
 description:
@@ -41,7 +43,7 @@ component_name:
     Use kebab-case: lowercase letters, digits and single dashes, starting with a letter
     {% elif component_name | length > 40 %}
     Use at most 40 characters
-    {% elif component_name in ['db', 'bus', 'necsora-identity'] %}
+    {% elif component_name in ['db', 'bus', 'gateway', 'necsora-identity', app_name] %}
     This name is already used in application.yaml
     {% endif %}
 

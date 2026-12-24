@@ -1,17 +1,14 @@
 import { useCallback, useState, type FormEvent } from 'react'
 
-import { tenantId, unwrap, type Api, type Role, type User } from './api/client'
+import { tenantId, unwrap, type Api, type User } from './api/client'
 import { useI18n } from './i18n'
 import { useList } from './useList'
 
-const ROLES: Role[] = ['owner', 'admin', 'member', 'viewer']
-
-// Users of the application tenant and their roles, kept by necsora-identity.
+// Users of the application tenant, kept by necsora-identity. What they may do comes from their groups.
 export default function Users({ api }: { api: Api }) {
   const { t } = useI18n()
   const [email, setEmail] = useState('')
   const [name, setName] = useState('')
-  const [role, setRole] = useState<Role>('member')
   const [saveFailed, setSaveFailed] = useState(false)
   const load = useCallback(
     () => unwrap(api.identity.GET('/v1/tenants/{tenantId}/users', { params: { path: { tenantId } } })),
@@ -35,7 +32,7 @@ export default function Users({ api }: { api: Api }) {
       await unwrap(
         api.identity.POST('/v1/tenants/{tenantId}/users', {
           params: { path: { tenantId } },
-          body: { email: email.trim(), displayName: name.trim(), role },
+          body: { email: email.trim(), displayName: name.trim() },
         }),
       )
       setEmail('')
@@ -56,16 +53,6 @@ export default function Users({ api }: { api: Api }) {
           {t('users.email')}
           <input required type="email" value={email} maxLength={320} onChange={(e) => setEmail(e.target.value)} />
         </label>
-        <label>
-          {t('users.role')}
-          <select value={role} onChange={(e) => setRole(e.target.value as Role)}>
-            {ROLES.map((r) => (
-              <option key={r} value={r}>
-                {t(`role.${r}`)}
-              </option>
-            ))}
-          </select>
-        </label>
         <button type="submit">{t('form.add')}</button>
       </form>
       {(failed || saveFailed) && (
@@ -85,26 +72,6 @@ export default function Users({ api }: { api: Api }) {
               </span>
               {user.status === 'active' ? (
                 <span className="entry-actions">
-                  <select
-                    aria-label={`${t('users.role')}: ${user.displayName}`}
-                    value={user.role}
-                    onChange={(e) =>
-                      void save(() =>
-                        unwrap(
-                          api.identity.PATCH('/v1/tenants/{tenantId}/users/{user_id}', {
-                            ...path(user),
-                            body: { role: e.target.value as Role },
-                          }),
-                        ),
-                      )
-                    }
-                  >
-                    {ROLES.map((r) => (
-                      <option key={r} value={r}>
-                        {t(`role.${r}`)}
-                      </option>
-                    ))}
-                  </select>
                   <button
                     className="ghost"
                     onClick={() =>

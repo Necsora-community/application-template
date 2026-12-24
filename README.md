@@ -1,8 +1,8 @@
 # application-template
 
 [Copier](https://copier.readthedocs.io/) template that generates a [Necsora](https://necsora.com)
-application: an `application.yaml` with `necsora-identity`, Postgres and a broker, plus a place for
-the application's own component, and a React frontend.
+application: an `application.yaml` with `necsora-identity`, Postgres and a broker, plus the register of
+installed modules, a place for the application's own component, and a React frontend.
 
 ```bash
 copier copy gh:necsora-community/application-template my-app

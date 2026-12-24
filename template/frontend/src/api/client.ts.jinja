@@ -2,10 +2,12 @@ import createClient, { type Middleware } from 'openapi-fetch'
 
 import type { paths as Core } from './core'
 import type { components, paths as Identity } from './identity'
+import type { paths as Register } from './modules'
 
 // Types generated from the OpenAPI files: `make api-types`
 export type User = components['schemas']['UserOut']
-export type Role = User['role']
+export type Group = components['schemas']['GroupOut']
+export type Member = components['schemas']['GroupMemberItem']
 export type AgentClient = components['schemas']['AgentClientOut']
 
 export type TokenSource = () => Promise<string | null>
@@ -33,9 +35,11 @@ export function createApi(token: TokenSource) {
   })
   const core = createClient<Core>(options('/app'))
   const identity = createClient<Identity>(options('/identity'))
+  const register = createClient<Register>(options('/modules'))
+  register.use(auth)
   core.use(auth)
   identity.use(auth)
-  return { core, identity }
+  return { core, identity, register }
 }
 
 export type Api = ReturnType<typeof createApi>

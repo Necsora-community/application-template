@@ -9,6 +9,7 @@ by [`application.yaml`](application.yaml).
 |---|---|
 | `application.yaml` | Components, resources and gateway routes |
 | `components/{{ component_name }}/` | The application's own logic |
+| `components/{{ app_name }}/` | Register of the modules installed in each tenant |
 | `frontend/` | React app (Vite), with optional sign-in through Clerk |
 | `manifests/` | Copies of the manifests of the published components |
 | `deploy/` | Generated files, not committed |
@@ -31,6 +32,7 @@ make up          # make up GATEWAY_PORT=8100 if port 8000 is taken
 |---|---|
 | necsora-identity | http://localhost:8000/identity/health |
 | {{ component_name }} | http://localhost:8000/app/health |
+| {{ app_name }} (modules) | http://localhost:8000/modules/health |
 
 In another terminal:
 
@@ -39,9 +41,28 @@ make frontend-install
 make frontend-dev     # http://localhost:5173 (give it the same GATEWAY_PORT)
 ```
 
-The frontend has an example screen on the `items` resource of `{{ component_name }}`, and screens
-for the users, roles and agents kept by `necsora-identity`. After changing an API run
+The frontend has an example screen on the `items` resource of `{{ component_name }}`, screens
+for the users, groups and agents kept by `necsora-identity`, and one to install modules. After changing an API run
 `make api-types`.
+
+## Modules
+
+A module is installed per application tenant. `components/{{ app_name }}` keeps the register:
+
+| Operation | Does |
+|---|---|
+| `GET /modules/v1/tenants/{tenantId}/modules` | Installed modules and their versions |
+| `PUT /modules/v1/tenants/{tenantId}/modules/{name}` | Installs or upgrades, after checking the dependencies |
+| `DELETE /modules/v1/tenants/{tenantId}/modules/{name}` | Uninstalls, keeping the data (`?purge=true` deletes it) |
+
+The register calls the module with the token of whoever asks, so installing needs
+`{{ app_name }}:write` **and** the write scope of the module (`necsora-identity:admin`,
+`{{ component_name }}:write`).
+{%- if not multi_tenant %} A single-tenant component cannot be installed: only
+`necsora-identity` can.{% endif %}
+
+Install `necsora-identity` in each tenant: it creates the `admin` and `users` groups. Members of
+a module's `admin` group have all the permissions the module declared.
 
 **By default authentication is disabled** (`AUTH_MODE=none`): for local use only.
 
@@ -56,7 +77,7 @@ components, which check it.
    {
      "aud": "{{ app_name }}",
      "tid": "{% raw %}{{org.id || user.id}}{% endraw %}",
-     "scope": "{% raw %}{{user.public_metadata.scope || '{% endraw %}necsora-identity:read {{ component_name }}:read {{ component_name }}:write{% raw %}'}}{% endraw %}"
+     "scope": "{% raw %}{{user.public_metadata.scope || '{% endraw %}necsora-identity:read {{ app_name }}:read {{ component_name }}:read {{ component_name }}:write{% raw %}'}}{% endraw %}"
    }
    ```
 
@@ -82,8 +103,8 @@ To keep the session token unchanged, put the claims in a
 `tid` is the customer tenant: every component keeps the data of different `tid`s apart, so each
 Clerk organization (or person without one) sees only its own. Within the same `tid` the tenant in
 the path is **not** an access boundary: add your own check if your users must not see each other's.
-To let someone manage users and agents, set `scope` in their Clerk public metadata, for example
-`necsora-identity:read necsora-identity:admin {{ component_name }}:read {{ component_name }}:write`.
+To let someone manage users, agents, groups and modules, set `scope` in their Clerk public metadata, for example
+`necsora-identity:read necsora-identity:admin {{ app_name }}:read {{ app_name }}:write {{ component_name }}:read {{ component_name }}:write`.
 
 ## Production
 
@@ -104,8 +125,11 @@ Authentication is always on. Put the Clerk values of the frontend in `frontend/.
 1. Add it under `components:` in `application.yaml`, with a `version` or a local `source`.
 2. For a published component, put its `component.yaml` in `manifests/<name>/`.
 3. Add a route under `gateway.routes` if it must be reachable from outside.
-4. Run `make validate`.
+4. To install it per tenant, add it to the `{{ app_name | replace('-', '_') | upper }}_MODULE_URLS` config of
+   `{{ app_name }}` in `application.yaml` and to `AVAILABLE` in `frontend/src/Modules.tsx`.
+5. Run `make validate`.
 
 ## Current limits
 
-One server only: no replicas, no managed platforms, no backups.
+One server only: no replicas, no managed platforms, no backups. The frontend has no screens for
+roles, profiles or group inheritance, and each list shows the first page only.

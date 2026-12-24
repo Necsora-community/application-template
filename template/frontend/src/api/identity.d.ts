@@ -44,8 +44,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Update a user's name, role or external subject
-         * @description Requires scope `necsora-identity:admin`. The last active owner cannot be demoted.
+         * Update a user's name or external subject
+         * @description Requires scope `necsora-identity:admin`.
          */
         patch: operations["updateUser"];
         trace?: never;
@@ -62,8 +62,8 @@ export interface paths {
         /**
          * Deactivate a user
          * @description Requires scope `necsora-identity:admin`. Also revokes the agents the person owns in
-         *     this tenant, so nothing keeps acting for someone who is no longer there. The last active
-         *     owner cannot be deactivated. Safe to repeat.
+         *     this tenant, so nothing keeps acting for someone who is no longer there. The person and
+         *     their agents leave every group and lose every role. Safe to repeat.
          */
         post: operations["deactivateUser"];
         delete?: never;
@@ -126,7 +126,8 @@ export interface paths {
         put?: never;
         /**
          * Revoke an agent
-         * @description Requires scope `necsora-identity:admin`. Safe to repeat.
+         * @description Requires scope `necsora-identity:admin`. The agent leaves every group and loses every
+         *     role. Safe to repeat.
          */
         post: operations["revokeAgentClient"];
         delete?: never;
@@ -172,13 +173,15 @@ export interface paths {
         };
         /**
          * List the groups of a tenant
-         * @description Requires scope `necsora-identity:read`. Expired groups are included.
+         * @description Requires scope `necsora-identity:read`, or being in identity's `admin` group. Expired groups
+         *     are included.
          */
         get: operations["listGroups"];
         put?: never;
         /**
          * Create a group
-         * @description Requires scope `necsora-identity:admin`. Names are unique in the tenant, ignoring case. Without `validFrom` the group is valid from today (UTC).
+         * @description Requires scope `necsora-identity:admin`, or being in identity's `admin` group. Names are
+         *     unique in the tenant, ignoring case. Without `validFrom` the group is valid from today (UTC).
          */
         post: operations["createGroup"];
         delete?: never;
@@ -196,21 +199,23 @@ export interface paths {
         };
         /**
          * Get a group
-         * @description Requires scope `necsora-identity:read`.
+         * @description Requires scope `necsora-identity:read`, or being in identity's `admin` group.
          */
         get: operations["getGroup"];
         put?: never;
         post?: never;
         /**
          * Delete a group
-         * @description Requires scope `necsora-identity:admin`. Its members stay in the tenant.
+         * @description Requires scope `necsora-identity:admin`, or being in identity's `admin` group. Its members
+         *     stay in the tenant.
          */
         delete: operations["deleteGroup"];
         options?: never;
         head?: never;
         /**
          * Rename a group or change its validity
-         * @description Requires scope `necsora-identity:admin`. Only the fields sent change; `"validTo": null` removes the end.
+         * @description Requires scope `necsora-identity:admin`, or being in identity's `admin` group. Only the
+         *     fields sent change; `"validTo": null` removes the end.
          */
         patch: operations["updateGroup"];
         trace?: never;
@@ -224,7 +229,8 @@ export interface paths {
         };
         /**
          * List the members of a group
-         * @description Requires scope `necsora-identity:read`. All members, whether the group is valid or not.
+         * @description Requires scope `necsora-identity:read`, or being in identity's `admin` group. Direct and
+         *     inherited members, whether the group is valid or not.
          */
         get: operations["listGroupMembers"];
         put?: never;
@@ -245,13 +251,15 @@ export interface paths {
         get?: never;
         /**
          * Add a user or an agent to a group
-         * @description Requires scope `necsora-identity:admin`. Safe to repeat.
+         * @description Requires scope `necsora-identity:admin`, or being in identity's `admin` group. Safe to
+         *     repeat.
          */
         put: operations["addGroupMember"];
         post?: never;
         /**
          * Remove a member from a group
-         * @description Requires scope `necsora-identity:admin`. Safe to repeat.
+         * @description Requires scope `necsora-identity:admin`, or being in identity's `admin` group. Safe to
+         *     repeat.
          */
         delete: operations["removeGroupMember"];
         options?: never;
@@ -268,9 +276,422 @@ export interface paths {
         };
         /**
          * List the groups of a user or an agent
-         * @description Requires scope `necsora-identity:read`. Only the groups valid today.
+         * @description Requires scope `necsora-identity:read`, or being in identity's `admin` group. Only the
+         *     groups valid today, direct and inherited.
          */
         get: operations["listMemberGroups"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/modules/{module}/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set the predefined groups of a module
+         * @description Requires scope `necsora-identity:setup`. Send the full list: a group left out becomes
+         *     ordinary. Safe to repeat.
+         */
+        put: operations["setUpModuleGroups"];
+        post?: never;
+        /**
+         * Withdraw all predefined groups of a module
+         * @description Requires scope `necsora-identity:setup`. The groups become ordinary and keep their
+         *     members. Safe to repeat.
+         */
+        delete: operations["removeModuleGroups"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the roles of a tenant
+         * @description Requires scope `necsora-identity:read`, or being in identity's `admin` group. Filters combine
+         *     with AND.
+         */
+        get: operations["listRoles"];
+        put?: never;
+        /**
+         * Create a role
+         * @description Requires scope `necsora-identity:admin`, or being in identity's `admin` group. Names are
+         *     unique among the tenant's own roles, ignoring case. Only declared permissions can be named.
+         */
+        post: operations["createRole"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/roles/{role_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a role
+         * @description Requires scope `necsora-identity:read`, or being in identity's `admin` group.
+         */
+        get: operations["getRole"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a role
+         * @description Requires scope `necsora-identity:admin`, or being in identity's `admin` group. Its
+         *     assignments are dropped with it.
+         */
+        delete: operations["deleteRole"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename a role or change its permissions
+         * @description Requires scope `necsora-identity:admin`, or being in identity's `admin` group. Only the
+         *     fields sent change; `permissions` replaces the whole list.
+         */
+        patch: operations["updateRole"];
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/roles/{role_id}/assignments/{subject_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Give a role to a user, an agent or a group
+         * @description Requires scope `necsora-identity:admin`, or being in identity's `admin` group. Safe to
+         *     repeat.
+         */
+        put: operations["assignRole"];
+        post?: never;
+        /**
+         * Take a role away from a user, an agent or a group
+         * @description Requires scope `necsora-identity:admin`, or being in identity's `admin` group. Safe to
+         *     repeat.
+         */
+        delete: operations["unassignRole"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/roles/{role_id}/assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List who has a role
+         * @description Requires scope `necsora-identity:read`, or being in identity's `admin` group.
+         */
+        get: operations["listRoleAssignments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the permissions the modules declare
+         * @description Requires scope `necsora-identity:read`, or being in identity's `admin` group.
+         */
+        get: operations["listDeclaredPermissions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/subjects/{subject_id}/permission-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Check whether a user or an agent has a permission
+         * @description Requires scope `necsora-identity:read`, or being in identity's `admin` group. An undeclared
+         *     permission is not allowed.
+         */
+        get: operations["checkPermission"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/subjects/{subject_id}/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the permissions of a user or an agent, and where they come from
+         * @description Requires scope `necsora-identity:read`, or being in identity's `admin` group.
+         */
+        get: operations["listSubjectPermissions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/modules/{module}/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set the permissions and predefined roles of a module
+         * @description Requires scope `necsora-identity:setup`. Send the full lists: what is left out is no
+         *     longer declared, and a role left out becomes ordinary. Safe to repeat.
+         */
+        put: operations["setUpModulePermissions"];
+        post?: never;
+        /**
+         * Withdraw the permissions and predefined roles of a module
+         * @description Requires scope `necsora-identity:setup`. Predefined roles become ordinary and keep their
+         *     assignments. Safe to repeat.
+         */
+        delete: operations["removeModulePermissions"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the profiles of a tenant
+         * @description Requires scope `necsora-identity:read`, or being in identity's `admin` group. Expired
+         *     profiles are included.
+         */
+        get: operations["listProfiles"];
+        put?: never;
+        /**
+         * Create a profile
+         * @description Requires scope `necsora-identity:admin`, or being in identity's `admin` group. Names are
+         *     unique in the tenant, ignoring case. Without `validFrom` it is valid from today (UTC).
+         */
+        post: operations["createProfile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/profiles/{profile_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a profile
+         * @description Requires scope `necsora-identity:read`, or being in identity's `admin` group.
+         */
+        get: operations["getProfile"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a profile
+         * @description Requires scope `necsora-identity:admin`, or being in identity's `admin` group. Its
+         *     assignments are dropped; its roles stay.
+         */
+        delete: operations["deleteProfile"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename a profile or change its validity
+         * @description Requires scope `necsora-identity:admin`, or being in identity's `admin` group. Only the
+         *     fields sent change; `"validTo": null` removes the end.
+         */
+        patch: operations["updateProfile"];
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/profiles/{profile_id}/roles/{role_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put a role in a profile
+         * @description Requires scope `necsora-identity:admin`, or being in identity's `admin` group. Safe to
+         *     repeat.
+         */
+        put: operations["addProfileRole"];
+        post?: never;
+        /**
+         * Take a role out of a profile
+         * @description Requires scope `necsora-identity:admin`, or being in identity's `admin` group. Safe to
+         *     repeat.
+         */
+        delete: operations["removeProfileRole"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/profiles/{profile_id}/assignments/{subject_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Give a profile to a user, an agent or a group
+         * @description Requires scope `necsora-identity:admin`, or being in identity's `admin` group. Safe to
+         *     repeat.
+         */
+        put: operations["assignProfile"];
+        post?: never;
+        /**
+         * Take a profile away from a user, an agent or a group
+         * @description Requires scope `necsora-identity:admin`, or being in identity's `admin` group. Safe to
+         *     repeat.
+         */
+        delete: operations["unassignProfile"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/profiles/{profile_id}/assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List who has a profile
+         * @description Requires scope `necsora-identity:read`, or being in identity's `admin` group.
+         */
+        get: operations["listProfileAssignments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/groups/{group_id}/inherited-groups/{inherited_group_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Make a group inherit from another
+         * @description Requires scope `necsora-identity:admin`, or being in identity's `admin` group. Members of
+         *     the group become members of the inherited one. No cycles, at most 10 levels. Safe to
+         *     repeat.
+         */
+        put: operations["addInheritedGroup"];
+        post?: never;
+        /**
+         * Stop a group inheriting from another
+         * @description Requires scope `necsora-identity:admin`, or being in identity's `admin` group. Safe to
+         *     repeat.
+         */
+        delete: operations["removeInheritedGroup"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/groups/{group_id}/inherited-groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the groups a group inherits from
+         * @description Requires scope `necsora-identity:read`, or being in identity's `admin` group. Direct
+         *     relations only.
+         */
+        get: operations["listInheritedGroups"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/groups/{group_id}/inheriting-groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the groups that inherit from a group
+         * @description Requires scope `necsora-identity:read`, or being in identity's `admin` group. Direct
+         *     relations only.
+         */
+        get: operations["listInheritingGroups"];
         put?: never;
         post?: never;
         delete?: never;
@@ -337,29 +758,16 @@ export interface components {
             /** Scopes */
             scopes: string[];
         };
-        /** AgentClientOut */
         AgentClientOut: {
-            /** Id */
             id: string;
-            /** Owneruserid */
             ownerUserId: string;
-            /** Name */
             name: string;
-            /** Description */
             description: string | null;
-            /** Scopes */
             scopes: string[];
-            /**
-             * Status
-             * @enum {string}
-             */
+            /** @enum {string} */
             status: "active" | "revoked";
-            /**
-             * Createdat
-             * Format: date-time
-             */
+            /** Format: date-time */
             createdAt: string;
-            /** Revokedat */
             revokedAt: string | null;
         };
         /** AgentClientPage */
@@ -369,76 +777,44 @@ export interface components {
             /** Nextcursor */
             nextCursor?: string | null;
         };
-        /** UserCreate */
         UserCreate: {
-            /** Email */
             email: string;
-            /** Displayname */
             displayName: string;
-            /**
-             * Role
-             * @default member
-             * @enum {string}
-             */
-            role: "owner" | "admin" | "member" | "viewer";
-            /**
-             * Externalsubject
-             * @description The `sub` the external identity provider gives this person
-             */
+            /** @description The `sub` the external identity provider gives this person */
             externalSubject?: string | null;
         };
-        /** UserOut */
         UserOut: {
-            /** Id */
             id: string;
-            /** Email */
             email: string;
-            /** Displayname */
             displayName: string;
-            /**
-             * Role
-             * @enum {string}
-             */
-            role: "owner" | "admin" | "member" | "viewer";
-            /** Externalsubject */
             externalSubject: string | null;
-            /**
-             * Status
-             * @enum {string}
-             */
+            /** @enum {string} */
             status: "active" | "deactivated";
-            /**
-             * Createdat
-             * Format: date-time
-             */
+            /** Format: date-time */
             createdAt: string;
-            /** Deactivatedat */
             deactivatedAt: string | null;
         };
-        /** UserPage */
         UserPage: {
-            /** Items */
             items: components["schemas"]["UserOut"][];
-            /** Nextcursor */
             nextCursor?: string | null;
         };
-        /** UserUpdate */
         UserUpdate: {
-            /** Displayname */
             displayName?: string | null;
-            /** Role */
-            role?: ("owner" | "admin" | "member" | "viewer") | null;
-            /** Externalsubject */
             externalSubject?: string | null;
         };
         GroupCreate: {
             name: string;
+            /** @description Defaults to today (UTC) */
             validFrom?: string | null;
+            /** @description Last day; none: never expires */
             validTo?: string | null;
         };
         GroupOut: {
             id: string;
             name: string;
+            /** @description The module that predefined the group */
+            module: string | null;
+            predefined: boolean;
             /** Format: date */
             validFrom: string;
             validTo: string | null;
@@ -458,13 +834,14 @@ export interface components {
             addedAt: string;
         };
         MembershipPage: {
-            items: components["schemas"]["MembershipOut"][];
+            items: components["schemas"]["GroupMemberItem"][];
             nextCursor?: string | null;
         };
         GroupUpdate: {
             name?: string;
             /** Format: date */
             validFrom?: string;
+            /** @description `null` removes the end */
             validTo?: string | null;
         };
         /** @description Problem Details (RFC 9457) */
@@ -478,6 +855,187 @@ export interface components {
             correlationId?: string;
         } & {
             [key: string]: unknown;
+        };
+        ModuleGroupsSetup: {
+            /** @description The full list, possibly empty */
+            groups: string[];
+        };
+        ModuleGroups: {
+            items: components["schemas"]["GroupOut"][];
+        };
+        RoleCreate: {
+            name: string;
+            permissions?: components["schemas"]["PermissionRef"][];
+        };
+        PermissionRef: {
+            module: string;
+            /** @enum {string} */
+            kind: "function" | "data";
+            name: string;
+        };
+        RoleOut: {
+            id: string;
+            name: string;
+            module: string | null;
+            predefined: boolean;
+            permissions: components["schemas"]["PermissionRef"][];
+        };
+        RolePage: {
+            items: components["schemas"]["RoleOut"][];
+            nextCursor?: string | null;
+        };
+        RoleUpdate: {
+            name?: string;
+            permissions?: components["schemas"]["PermissionRef"][];
+        };
+        AssignmentOut: {
+            roleId: string;
+            subjectId: string;
+            /** @enum {string} */
+            subjectType: "user" | "agent" | "group";
+            /** Format: date-time */
+            assignedAt: string;
+        };
+        AssignmentPage: {
+            items: components["schemas"]["AssignmentOut"][];
+            nextCursor?: string | null;
+        };
+        DeclaredPermissionPage: {
+            items: components["schemas"]["DeclaredPermission"][];
+            nextCursor?: string | null;
+        };
+        DeclaredPermission: {
+            module: string;
+            /** @enum {string} */
+            kind: "function" | "data";
+            name: string;
+            scope: string;
+        };
+        PermissionCheck: {
+            allowed: boolean;
+        };
+        SubjectPermissionPage: {
+            items: components["schemas"]["SubjectPermission"][];
+            nextCursor?: string | null;
+        };
+        SubjectPermission: {
+            module: string;
+            /** @enum {string} */
+            kind: "function" | "data";
+            name: string;
+            sources: components["schemas"]["SourceOut"][];
+        };
+        SourceOut: {
+            roleId?: string | null;
+            /** @enum {string} */
+            via: "direct" | "group" | "admin-group";
+            groupId?: string | null;
+            profileId?: string | null;
+        };
+        ModulePermissionsSetup: {
+            functions: components["schemas"]["Declaration"][];
+            data: components["schemas"]["Declaration"][];
+            roles: components["schemas"]["PredefinedRole"][];
+        };
+        Declaration: {
+            name: string;
+            /** @description The scope an agent needs for this permission */
+            scope: string;
+        };
+        PredefinedRole: {
+            name: string;
+            permissions: components["schemas"]["OwnPermission"][];
+        };
+        OwnPermission: {
+            /** @enum {string} */
+            kind: "function" | "data";
+            name: string;
+        };
+        ModulePermissions: {
+            permissions: components["schemas"]["DeclaredPermission"][];
+            roles: components["schemas"]["RoleOut"][];
+        };
+        ProfileCreate: {
+            name: string;
+            /** @description Defaults to today (UTC) */
+            validFrom?: string | null;
+            /** @description Last day; none: never expires */
+            validTo?: string | null;
+        };
+        ProfileOut: {
+            id: string;
+            name: string;
+            /** Format: date */
+            validFrom: string;
+            validTo: string | null;
+            roleIds: string[];
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ProfilePage: {
+            items: components["schemas"]["ProfileOut"][];
+            nextCursor?: string | null;
+        };
+        ProfileUpdate: {
+            name?: string;
+            /** Format: date */
+            validFrom?: string;
+            /** @description `null` removes the end */
+            validTo?: string | null;
+        };
+        ProfileAssignmentOut: {
+            profileId: string;
+            subjectId: string;
+            /** @enum {string} */
+            subjectType: "user" | "agent" | "group";
+            /** Format: date-time */
+            assignedAt: string;
+        };
+        ProfileAssignmentPage: {
+            items: components["schemas"]["ProfileAssignmentOut"][];
+            nextCursor?: string | null;
+        };
+        GroupMemberItem: {
+            groupId: string;
+            memberId: string;
+            /** @enum {string} */
+            memberType: "user" | "agent";
+            /** Format: date-time */
+            addedAt: string;
+            /** @description Added to this group */
+            direct: boolean;
+            /** @description Other groups with a direct addition from which the membership comes */
+            viaGroupIds: string[];
+        };
+        MemberGroupPage: {
+            items: components["schemas"]["MemberGroupItem"][];
+            nextCursor?: string | null;
+        };
+        MemberGroupItem: {
+            id: string;
+            name: string;
+            /** @description The module that predefined the group */
+            module: string | null;
+            predefined: boolean;
+            /** Format: date */
+            validFrom: string;
+            validTo: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** @description The member was added to this group */
+            direct: boolean;
+            /** @description Other groups with a direct addition from which the membership comes */
+            viaGroupIds: string[];
+        };
+        InheritanceOut: {
+            groupId: string;
+            inheritedGroupId: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        InheritancePage: {
+            items: components["schemas"]["InheritanceOut"][];
+            nextCursor?: string | null;
         };
     };
     responses: {
@@ -549,7 +1107,6 @@ export interface operations {
                 email?: string | null;
                 /** @description Find the person behind an identity-provider `sub` */
                 externalSubject?: string | null;
-                role?: ("owner" | "admin" | "member" | "viewer") | null;
                 status?: ("active" | "deactivated") | null;
                 limit?: number;
                 cursor?: string | null;
@@ -1183,7 +1740,888 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["GroupPage"];
+                    "application/json": components["schemas"]["MemberGroupPage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    setUpModuleGroups: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                module: string;
+                /** @description Application tenant, chosen by the calling application */
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModuleGroupsSetup"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModuleGroups"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    removeModuleGroups: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                module: string;
+                /** @description Application tenant, chosen by the calling application */
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    listRoles: {
+        parameters: {
+            query?: {
+                name?: string | null;
+                module?: string | null;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                /** @description Application tenant, chosen by the calling application */
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RolePage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    createRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Application tenant, chosen by the calling application */
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleOut"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    getRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                role_id: string;
+                /** @description Application tenant, chosen by the calling application */
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleOut"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    deleteRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                role_id: string;
+                /** @description Application tenant, chosen by the calling application */
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    updateRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                role_id: string;
+                /** @description Application tenant, chosen by the calling application */
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleOut"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    assignRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                role_id: string;
+                subject_id: string;
+                /** @description Application tenant, chosen by the calling application */
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssignmentOut"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    unassignRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                role_id: string;
+                subject_id: string;
+                /** @description Application tenant, chosen by the calling application */
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    listRoleAssignments: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                role_id: string;
+                /** @description Application tenant, chosen by the calling application */
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssignmentPage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    listDeclaredPermissions: {
+        parameters: {
+            query?: {
+                module?: string | null;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                /** @description Application tenant, chosen by the calling application */
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeclaredPermissionPage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    checkPermission: {
+        parameters: {
+            query: {
+                module: string;
+                kind: "function" | "data";
+                name: string;
+            };
+            header?: never;
+            path: {
+                subject_id: string;
+                /** @description Application tenant, chosen by the calling application */
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionCheck"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    listSubjectPermissions: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                subject_id: string;
+                /** @description Application tenant, chosen by the calling application */
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubjectPermissionPage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    setUpModulePermissions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                module: string;
+                /** @description Application tenant, chosen by the calling application */
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModulePermissionsSetup"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModulePermissions"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    removeModulePermissions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                module: string;
+                /** @description Application tenant, chosen by the calling application */
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    listProfiles: {
+        parameters: {
+            query?: {
+                name?: string | null;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                /** @description Application tenant, chosen by the calling application */
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfilePage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    createProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Application tenant, chosen by the calling application */
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    getProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+                /** @description Application tenant, chosen by the calling application */
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    deleteProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+                /** @description Application tenant, chosen by the calling application */
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    updateProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+                /** @description Application tenant, chosen by the calling application */
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    addProfileRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+                role_id: string;
+                /** @description Application tenant, chosen by the calling application */
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    removeProfileRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+                role_id: string;
+                /** @description Application tenant, chosen by the calling application */
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    assignProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+                subject_id: string;
+                /** @description Application tenant, chosen by the calling application */
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileAssignmentOut"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    unassignProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+                subject_id: string;
+                /** @description Application tenant, chosen by the calling application */
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    listProfileAssignments: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                profile_id: string;
+                /** @description Application tenant, chosen by the calling application */
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileAssignmentPage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    addInheritedGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: string;
+                inherited_group_id: string;
+                /** @description Application tenant, chosen by the calling application */
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InheritanceOut"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    removeInheritedGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: string;
+                inherited_group_id: string;
+                /** @description Application tenant, chosen by the calling application */
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    listInheritedGroups: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                group_id: string;
+                /** @description Application tenant, chosen by the calling application */
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InheritancePage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    listInheritingGroups: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                group_id: string;
+                /** @description Application tenant, chosen by the calling application */
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InheritancePage"];
                 };
             };
             401: components["responses"]["Unauthorized"];

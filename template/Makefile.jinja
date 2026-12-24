@@ -2,8 +2,12 @@
 
 COMPONENT := {{ component_name }}
 COMPONENT_DIR := components/$(COMPONENT)
+# Register of the installed modules
+MODULES_DIR := components/{{ app_name }}
 
 COMPONENT_TEMPLATE ?= gh:necsora-community/component-template
+# component-template 0.6.0 (installable modules). Copier would otherwise take the latest tag
+COMPONENT_TEMPLATE_REF ?= 29865d984ffe65d455864b8923f865d61d7c371c
 CONVENTIONS ?= git+https://github.com/Necsora-community/necsora-conventions@v0.5.0
 DEPLOYER ?= git+https://github.com/Necsora-community/necsora-deployer@v0.1.0
 VALIDATE ?= uvx --from $(CONVENTIONS) necsora-validate
@@ -20,7 +24,7 @@ AUTH ?= none
 # Generate the application's own component (only once)
 component:
 	@test ! -e $(COMPONENT_DIR)/component.yaml || { echo '$(COMPONENT_DIR) already exists'; exit 1; }
-	copier copy --defaults \
+	copier copy --defaults --vcs-ref $(COMPONENT_TEMPLATE_REF) \
 		--data component_name=$(COMPONENT) \
 		--data description={{ ("Domain logic of the " ~ app_name ~ " application") | tojson }} \
 		--data multi_tenant={{ multi_tenant | tojson }} \
@@ -33,6 +37,7 @@ check-component:
 validate: check-component
 	$(VALIDATE) application.yaml --components manifests
 	$(VALIDATE) $(COMPONENT_DIR)/component.yaml --check-files
+	$(VALIDATE) $(MODULES_DIR)/component.yaml --check-files
 
 # deploy/ is generated: change application.yaml, not the files in it
 deploy: check-component
@@ -46,9 +51,10 @@ down:
 
 test: check-component
 	cd $(COMPONENT_DIR)/backend && pip install -e ".[dev]" && ruff check . && ruff format --check . && pytest
+	cd $(MODULES_DIR)/backend && pip install -e ".[dev]" && ruff check . && ruff format --check . && pytest
 
 # Refresh the manifest of a published component: make manifests IDENTITY_VERSION=x.y.z
-IDENTITY_VERSION ?= 0.5.0
+IDENTITY_VERSION ?= 0.10.0
 manifests:
 	curl -fsSL -o manifests/necsora-identity/component.yaml \
 		https://raw.githubusercontent.com/Necsora-community/necsora-identity/v$(IDENTITY_VERSION)/component.yaml
@@ -57,7 +63,7 @@ manifests:
 
 # Regenerate the TypeScript types of the APIs from their OpenAPI files
 api-types: check-component
-	cd frontend && CORE_OPENAPI=../$(COMPONENT_DIR)/api/openapi.yaml npm run api-types
+	cd frontend && CORE_OPENAPI=../$(COMPONENT_DIR)/api/openapi.yaml MODULES_OPENAPI=../$(MODULES_DIR)/api/openapi.yaml npm run api-types
 
 # Build the frontend and generate the files for a single production server (see README)
 production: check-component frontend-install

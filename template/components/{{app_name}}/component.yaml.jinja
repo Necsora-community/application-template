@@ -1,0 +1,43 @@
+{% set snake = app_name | replace('-', '_') %}
+apiVersion: necsora.com/v0
+kind: Component
+metadata:
+  name: {{ app_name }}
+  version: 0.1.0
+  description: {{ ("Register of the modules installed in the tenants of " ~ app_name) | tojson }}
+  license: AGPL-3.0-only
+  maturity: experimental
+
+runtime:
+  image: ghcr.io/necsora-community/{{ app_name }}:0.1.0
+  port: 8080
+
+provides:
+  api:
+    openapi: ./api/openapi.yaml
+    basePath: /v1
+
+requires:
+  resources:
+    - name: db
+      type: postgres
+
+config:
+  - name: {{ snake | upper }}_MIGRATE_ON_START
+    description: Apply database migrations when the service starts
+    default: true
+  - name: {{ snake | upper }}_MODULE_URLS
+    description: Modules that can be installed, as name=url pairs separated by commas
+    default: necsora-identity=http://necsora-identity:8080,{{ component_name }}=http://{{ component_name }}:8080
+
+security:
+  auth: oidc
+  scopes:
+    - {{ app_name }}:read
+    - {{ app_name }}:write
+  tenancy: multi
+
+agent:
+  summary: >
+    Use this component to see which modules are installed in an application tenant, and to
+    install, upgrade or uninstall them. It checks the dependencies between modules.

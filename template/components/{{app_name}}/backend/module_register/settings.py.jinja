@@ -1,0 +1,27 @@
+{% set snake = app_name | replace('-', '_') -%}
+from necsora_core import ComponentSettings
+from pydantic import Field
+
+# fmt: off
+DEFAULT_URLS = (
+    "necsora-identity=http://necsora-identity:8080,"
+    "{{ component_name }}=http://{{ component_name }}:8080"
+)
+# fmt: on
+
+
+class Settings(ComponentSettings):
+    db_url: str = Field(description="Database URL (DB_URL)")
+    {{ snake }}_migrate_on_start: bool = True
+    {{ snake }}_module_urls: str = Field(
+        default=DEFAULT_URLS, description="name=url pairs of the modules, separated by commas"
+    )
+
+    @property
+    def migrate_on_start(self) -> bool:
+        return self.{{ snake }}_migrate_on_start
+
+    @property
+    def module_urls(self) -> dict[str, str]:
+        pairs = (p.partition("=") for p in self.{{ snake }}_module_urls.split(",") if p.strip())
+        return {name.strip(): url.strip() for name, _, url in pairs}
