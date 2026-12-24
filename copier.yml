@@ -1,6 +1,9 @@
 _min_copier_version: "9.4.0"
 _subdirectory: template
 _answers_file: .copier-answers.yml
+# holds what the user wrote: an update never rewrites it
+_skip_if_exists:
+  - deploy/.env
 
 _message_after_copy: |
   Application "{{ app_name }}" created in {{ _copier_conf.dst_path }}
@@ -51,6 +54,18 @@ multi_tenant:
   type: bool
   help: Will the application serve several organizations (tenants)?
   default: true
+
+clerk_secret_key:
+  type: str
+  help: >-
+    Secret key of your Clerk instance (sk_test_... or sk_live_...), to keep Clerk users aligned.
+    Written only to deploy/.env. Leave empty to add it later
+  default: ""
+  secret: true
+  validator: >-
+    {% if clerk_secret_key and not (clerk_secret_key | regex_search('^sk_(test|live)_[A-Za-z0-9]+$')) %}
+    A Clerk secret key starts with sk_test_ or sk_live_; leave empty to add it later
+    {% endif %}
 
 python_version:
   type: str

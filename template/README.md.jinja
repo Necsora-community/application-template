@@ -96,7 +96,7 @@ components, which check it.
    VITE_CLERK_PUBLISHABLE_KEY=pk_test_...
    ```
 
-3. In `deploy/.env` (the issuer is the Frontend API URL shown by Clerk):
+3. In `deploy/.env`, created by the template if you gave it the Clerk secret key (the issuer is the Frontend API URL shown by Clerk):
 
    ```
    OIDC_ISSUER_URL=https://your-instance.clerk.accounts.dev
@@ -124,7 +124,9 @@ The two lists are kept aligned:
   which creates the user, or links the one with the same verified email, in the group `users`.
 - **identity to Clerk:** `components/clerk-sync` follows the events of identity. A user created
   there (by the API too) gets a Clerk account and signs in with the code sent by email; a
-  deactivated user is banned. Put the secret key of the Clerk instance in `deploy/.env`:
+  deactivated user is banned. The template asks for the secret key of the Clerk instance and writes it to
+  `deploy/.env`, which git ignores. To add or change it, edit that file (Clerk calls it
+  `CLERK_SECRET_KEY`; here the name is):
 
   ```
   CLERK_SYNC_SECRET_KEY=sk_test_...
@@ -142,7 +144,7 @@ On a server with Docker, a DNS name pointing to it and ports 80 and 443 open:
 
 ```bash
 make production                      # builds the frontend and writes deploy/
-cp deploy/.env.example deploy/.env   # fill it in, from your secret manager
+cp -n deploy/.env.example deploy/.env   # only if missing; fill it in, from your secret manager
 docker compose -p {{ app_name }} -f deploy/docker-compose.yaml up -d --build
 ```
 

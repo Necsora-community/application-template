@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0
+
+- The template asks for the Clerk secret key (optional) and writes it to `deploy/.env`, which is
+  not committed. It is not kept in `.copier-answers.yml`, and an update never rewrites the file.
+
 ## 0.5.0
 
 - One list of users with Clerk: whoever signs in becomes a user of `necsora-identity` 0.11, and

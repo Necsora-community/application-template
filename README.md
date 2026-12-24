@@ -7,6 +7,7 @@ installed modules, the synchronization of users with Clerk, a place for the appl
 ```bash
 copier copy gh:necsora-community/application-template my-app
 cd my-app
+# the template asks for the Clerk secret key: it goes only to deploy/.env
 make component   # generates the app's component from component-template
 make validate
 # then configure sign-in (see the app's README), or try without it: make up AUTH=none
