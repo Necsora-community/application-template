@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0
+
+- `make component` creates a virtual environment in each component (`components/<name>/.venv`) and
+  installs its dependencies; `make venvs` does it again. `make test` uses them, so it no longer fails
+  with `externally-managed-environment`.
+
 ## 0.8.0
 
 - The template no longer asks for the Clerk publishable key, the OIDC issuer and the secret key.

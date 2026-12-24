@@ -38,6 +38,14 @@ for multi in true false; do
   # check below what happens without the local settings
   rm "$app/deploy/.env" "$app/frontend/.env.local"
   make -C "$app" component validate deploy frontend-install frontend-check
+  # the component comes with its environment, and the tests of all components run without activating it
+  test -x "$app/components/sample-core/.venv/bin/pytest"
+  make -C "$app" test > /dev/null
+  git -C "$app" init -q
+  if git -C "$app" status --porcelain -uall | grep -q '\.venv/'; then
+    echo "the virtual environments are not ignored by git" >&2
+    exit 1
+  fi
   # authentication is on by default: it does not start without the issuer
   if docker compose -f "$app/deploy/docker-compose.yaml" config --quiet 2>/dev/null; then
     echo "authentication is not on by default" >&2

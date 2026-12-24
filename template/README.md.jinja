@@ -19,7 +19,17 @@ by [`application.yaml`](application.yaml).
 ## Requirements
 
 Docker, Node.js 22+, [uv](https://docs.astral.sh/uv/), [Copier](https://copier.readthedocs.io/), `make`, and
-Python {{ python_version }} in a virtual environment for `make test`.
+`git`. uv downloads Python {{ python_version }} if it is missing.
+
+`make component` also creates a virtual environment for each component, in `components/<name>/.venv`,
+and installs its dependencies; `make venvs` does it again, for example after cloning. `make test` uses
+them. To run the commands of one component, activate its environment first:
+
+```bash
+cd components/{{ component_name }}
+source .venv/bin/activate
+make test
+```
 
 ## Start
 

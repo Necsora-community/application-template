@@ -1,4 +1,4 @@
-.PHONY: component check-component validate deploy up down test manifests frontend-install frontend-dev frontend-check api-types production
+.PHONY: component venvs check-component validate deploy up down test manifests frontend-install frontend-dev frontend-check api-types production
 
 COMPONENT := {{ component_name }}
 COMPONENT_DIR := components/$(COMPONENT)
@@ -31,6 +31,14 @@ component:
 		--data multi_tenant={{ multi_tenant | tojson }} \
 		--data python_version={{ python_version }} \
 		$(COMPONENT_TEMPLATE) $(COMPONENT_DIR)
+	$(MAKE) venvs
+
+# One virtual environment per component, in components/<name>/.venv, with its dependencies
+venvs: check-component
+	@for dir in $(COMPONENT_DIR) $(MODULES_DIR) components/clerk-sync; do \
+		uv venv --allow-existing --seed --python {{ python_version }} $$dir/.venv \
+		&& VIRTUAL_ENV=$(CURDIR)/$$dir/.venv uv pip install -e "$$dir/backend[dev]" || exit 1; \
+	done
 
 check-component:
 	@test -f $(COMPONENT_DIR)/component.yaml || { echo 'Run `make component` first'; exit 1; }
@@ -51,10 +59,10 @@ up: deploy
 down:
 	$(COMPOSE) down
 
-test: check-component
-	cd $(COMPONENT_DIR)/backend && pip install -e ".[dev]" && ruff check . && ruff format --check . && pytest
-	cd $(MODULES_DIR)/backend && pip install -e ".[dev]" && ruff check . && ruff format --check . && pytest
-	cd components/clerk-sync/backend && pip install -e ".[dev]" && ruff check . && ruff format --check . && pytest
+test: venvs
+	cd $(COMPONENT_DIR)/backend && . ../.venv/bin/activate && ruff check . && ruff format --check . && pytest
+	cd $(MODULES_DIR)/backend && . ../.venv/bin/activate && ruff check . && ruff format --check . && pytest
+	cd components/clerk-sync/backend && . ../.venv/bin/activate && ruff check . && ruff format --check . && pytest
 
 # Refresh the manifest of a published component: make manifests IDENTITY_VERSION=x.y.z
 IDENTITY_VERSION ?= 0.11.0
