@@ -1,4 +1,4 @@
-.PHONY: component check-component validate deploy up down test manifests
+.PHONY: component check-component validate deploy up down test manifests frontend-install frontend-dev frontend-check
 
 COMPONENT := {{ component_name }}
 COMPONENT_DIR := components/$(COMPONENT)
@@ -45,3 +45,15 @@ IDENTITY_VERSION ?= 0.3.0
 manifests:
 	curl -fsSL -o manifests/necsora-identity/component.yaml \
 		https://raw.githubusercontent.com/Necsora-community/necsora-identity/v$(IDENTITY_VERSION)/component.yaml
+
+frontend-install:
+	npm --prefix frontend ci
+
+# http://localhost:5173, with the backend started by `make up`
+frontend-dev:
+	npm --prefix frontend run dev
+
+frontend-check:
+	npm --prefix frontend run lint
+	npm --prefix frontend test
+	npm --prefix frontend run build

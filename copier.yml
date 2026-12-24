@@ -11,6 +11,7 @@ _message_after_copy: |
     make component     # generate components/{{ component_name }} from component-template
     make validate      # check the manifests
     make up            # generate deploy/ and start everything locally
+    make frontend-install frontend-dev   # in another terminal
     git add -A && git commit -m "chore: generate from application-template"
 
 app_name:

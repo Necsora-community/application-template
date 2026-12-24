@@ -9,13 +9,14 @@ by [`application.yaml`](application.yaml).
 |---|---|
 | `application.yaml` | Components, resources and gateway routes |
 | `components/{{ component_name }}/` | The application's own logic |
+| `frontend/` | React app (Vite), with optional sign-in through Clerk |
 | `manifests/` | Copies of the manifests of the published components |
 | `deploy/` | Generated files, not committed |
 | `docs/` | Documentation of the application |
 
 ## Requirements
 
-Docker, [uv](https://docs.astral.sh/uv/), [Copier](https://copier.readthedocs.io/), `make`, and
+Docker, Node.js 22+, [uv](https://docs.astral.sh/uv/), [Copier](https://copier.readthedocs.io/), `make`, and
 Python {{ python_version }} in a virtual environment for `make test`.
 
 ## Start
@@ -30,6 +31,19 @@ make up
 |---|---|
 | necsora-identity | http://localhost:8080/docs |
 | {{ component_name }} | http://localhost:8081/docs |
+
+In another terminal:
+
+```bash
+make frontend-install
+make frontend-dev     # http://localhost:5173
+```
+
+The first screen uses the `items` example resource of `{{ component_name }}`. Settings are in
+[`frontend/.env.example`](frontend/.env.example). With a Clerk key the app asks to sign in and sends
+the Clerk token to the backend; a backend that checks tokens needs `AUTH_MODE=oidc`, which the
+generated local deployment does not set. A production build served from another origin also needs
+CORS or a gateway in front of the backend.
 
 **Local use only:** authentication is disabled (`AUTH_MODE=none`).
 
