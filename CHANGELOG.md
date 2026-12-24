@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.1
+
+- The Clerk secret key is shown while you type it. It is still not saved in `.copier-answers.yml`.
+
 ## 0.7.0
 
 - The two Clerk keys are required to create an application, and the template asks for the OIDC

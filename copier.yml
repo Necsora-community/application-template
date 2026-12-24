@@ -57,8 +57,8 @@ multi_tenant:
   help: Will the application serve several organizations (tenants)?
   default: true
 
-# All required. The publishable key has no default, so --defaults cannot skip it. Copier wants a
-# default for a secret question and does not validate defaults: only the prompt and --data check it.
+# All required. The publishable key has no default, so --defaults cannot skip it. Copier does not
+# validate defaults: the empty secret key is refused only at the prompt and with --data.
 clerk_publishable_key:
   type: str
   help: Publishable key of your Clerk instance (pk_test_... or pk_live_...)
@@ -87,8 +87,8 @@ clerk_secret_key:
   help: >-
     Secret key of your Clerk instance (sk_test_... or sk_live_...), to keep Clerk users aligned.
     Written only to deploy/.env
+  # shown while typing; the answers file template leaves it out, so it is not saved
   default: ""
-  secret: true
   validator: >-
     {% if not clerk_secret_key %}
     Required: copy it from the API keys page of the Clerk Dashboard
