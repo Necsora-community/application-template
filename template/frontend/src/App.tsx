@@ -1,14 +1,18 @@
 import { ClerkProvider, SignIn, useAuth, useClerk, useUser } from '@clerk/react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 
+import Account from './Account'
 import Agents from './Agents'
 import { createApi, tenantId, type TokenSource } from './api/client'
-import AppShell from './AppShell'
+import AppShell, { ACCOUNT_SECTION } from './AppShell'
+import Credentials from './Credentials'
 import { useI18n } from './i18n'
 import Groups from './Groups'
 import LangProvider from './LangProvider'
 import Modules from './Modules'
+import Profiles from './Profiles'
 import ThemeProvider from './ThemeProvider'
+import { useAvatar } from './useAvatar'
 import Users from './Users'
 
 const clerkKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY || undefined
@@ -56,6 +60,7 @@ function ClerkSession() {
       userName={user?.fullName ?? user?.primaryEmailAddress?.emailAddress ?? ''}
       token={token}
       onLogout={() => void signOut()}
+      credentials={<Credentials />}
     />
   )
 }
@@ -81,31 +86,44 @@ function useRegistration(token: TokenSource, signedIn: boolean) {
   return done
 }
 
-function Workspace({ userName, token, onLogout }: { userName?: string; token: TokenSource; onLogout?: () => void }) {
+type WorkspaceProps = { userName?: string; token: TokenSource; onLogout?: () => void; credentials?: ReactNode }
+
+function Workspace({ userName, token, onLogout, credentials }: WorkspaceProps) {
   const { t } = useI18n()
   const api = useMemo(() => createApi(token), [token])
-  const sections = [
+  const admin = [
     { id: 'users', label: t('section.users') },
-    { id: 'groups', label: t('section.groups') },
     { id: 'agents', label: t('section.agents') },
+    { id: 'groups', label: t('section.groups') },
+    { id: 'profiles', label: t('section.profiles') },
     { id: 'modules', label: t('section.modules') },
   ]
+  const menu = [{ id: 'admin', label: t('menu.admin'), items: admin }]
   const [section, setSection] = useState('users')
+  const avatar = useAvatar(api)
+  const name = userName ?? t('user.local')
+  const title = section === ACCOUNT_SECTION ? t('settings.profile') : admin.find((s) => s.id === section)?.label
 
   return (
     <AppShell
-      userName={userName ?? t('user.local')}
-      sections={sections}
+      userName={name}
+      menu={menu}
       active={section}
+      title={title ?? ''}
+      photo={avatar.url}
       onSelect={setSection}
       onLogout={onLogout}
     >
       {section === 'groups' ? (
         <Groups api={api} />
+      ) : section === 'profiles' ? (
+        <Profiles api={api} />
       ) : section === 'agents' ? (
         <Agents api={api} />
       ) : section === 'modules' ? (
         <Modules api={api} />
+      ) : section === ACCOUNT_SECTION ? (
+        <Account userName={name} avatar={avatar} credentials={credentials} />
       ) : (
         <Users api={api} />
       )}

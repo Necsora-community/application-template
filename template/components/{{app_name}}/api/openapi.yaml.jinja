@@ -161,6 +161,74 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /v1/me/avatar:
+    get:
+      tags:
+      - avatar
+      summary: Get your profile photo
+      operationId: getAvatar
+      x-necsora-account-level: true
+      responses:
+        '200':
+          description: The photo
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/webp:
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: No photo
+      security:
+      - HTTPBearer: []
+    put:
+      tags:
+      - avatar
+      summary: Set your profile photo
+      operationId: putAvatar
+      x-necsora-account-level: true
+      requestBody:
+        content:
+          image/jpeg:
+            schema:
+              type: string
+              format: binary
+          image/png:
+            schema:
+              type: string
+              format: binary
+          image/webp:
+            schema:
+              type: string
+              format: binary
+        required: true
+      responses:
+        '204':
+          description: Successful Response
+        '413':
+          description: The image is larger than 512 KB
+        '415':
+          description: Only JPEG, PNG and WebP
+      security:
+      - HTTPBearer: []
+    delete:
+      tags:
+      - avatar
+      summary: Remove your photo
+      operationId: deleteAvatar
+      x-necsora-account-level: true
+      responses:
+        '204':
+          description: Successful Response
+      security:
+      - HTTPBearer: []
   /v1/usage:
     get:
       tags:

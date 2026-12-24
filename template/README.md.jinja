@@ -45,8 +45,9 @@ make frontend-install
 make frontend-dev     # http://localhost:5173 (give it the same GATEWAY_PORT)
 ```
 
-The frontend has screens
-for the users, groups and agents kept by `necsora-identity`, and one to install modules. After changing an API run
+The frontend has, in the "Admin" menu, screens
+for the users, groups, profiles and agents kept by `necsora-identity`, one to install modules, and
+"My profile" to upload a photo, shown in the top bar next to the notifications (empty for now). After changing an API run
 `make api-types`.
 
 ## Modules
@@ -90,13 +91,13 @@ components, which check it.
    }
    ```
 
-2. In `frontend/.env.local` (already there if you gave the template the publishable key):
+2. In `frontend/.env.local` (already written by the template):
 
    ```
    VITE_CLERK_PUBLISHABLE_KEY=pk_test_...
    ```
 
-3. In `deploy/.env`, already filled in if you gave the template the Clerk keys (the issuer is the Frontend API URL shown by Clerk):
+3. In `deploy/.env`, already filled in by the template (the issuer is the Frontend API URL shown by Clerk):
 
    ```
    OIDC_ISSUER_URL=https://your-instance.clerk.accounts.dev
@@ -138,6 +139,13 @@ The two lists are kept aligned:
 To let someone manage users, agents, groups and modules, set `scope` in their Clerk public metadata, for example
 `necsora-identity:read necsora-identity:admin {{ app_name }}:read {{ app_name }}:write {{ component_name }}:read {{ component_name }}:write`.
 
+## Email and password
+
+With sign-in on, "My profile" changes both, in Clerk. Enable passwords in the Clerk Dashboard to
+use the second. A new email does **not** reach `necsora-identity`, which has no operation to change
+it: its list keeps the address of the first sign-in. For this reason the old address stays on the
+Clerk account, so that deactivating the user still bans it; do not remove it in Clerk.
+
 ## Production
 
 On a server with Docker, a DNS name pointing to it and ports 80 and 443 open:
@@ -164,4 +172,4 @@ Authentication is always on. Put the Clerk values of the frontend in `frontend/.
 ## Current limits
 
 One server only: no replicas, no managed platforms, no backups. The frontend has no screens for
-roles, profiles or group inheritance, and each list shows the first page only.
+roles or group inheritance, and each list shows the first page only.

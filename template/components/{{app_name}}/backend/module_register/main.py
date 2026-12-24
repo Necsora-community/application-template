@@ -20,6 +20,7 @@ from necsora_core import (
 from sqlalchemy import text
 
 from . import COMPONENT, SCHEMA, __version__
+from .avatar import avatar_router
 from .db import make_engine, run_migrations
 from .models import registry_tables, usage_tables
 from .settings import Settings
@@ -70,5 +71,6 @@ def build_app(settings: Settings | None = None) -> FastAPI:
     modules = HttpModules(url_for=settings.module_urls.get, headers_for=_caller_headers)
     registry = ModuleRegistry(engine, registry_tables, modules)
     app.include_router(registry_router(registry, COMPONENT), prefix="/v1")
+    app.include_router(avatar_router(engine), prefix="/v1")
     app.include_router(usage_router(COMPONENT), prefix="/v1")
     return app

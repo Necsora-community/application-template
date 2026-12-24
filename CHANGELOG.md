@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.7.0
+
+- The two Clerk keys are required to create an application, and the template asks for the OIDC
+  issuer too (the default comes from the publishable key). `copier update` asks for
+  the secret key again (it is not saved); `deploy/.env` is not rewritten.
+- "My profile" changes the email and the password, with Clerk. `necsora-identity` keeps the email
+  of the first sign-in, so the old address stays on the Clerk account.
+- The main menu is "Admin", with users, agents, groups, profiles and modules in its submenu.
+- Top bar: notifications (empty for now) and the profile photo, uploaded from "My profile" and kept
+  by the component named after the application (`/modules/v1/me/avatar`). Existing applications:
+  `copier update`, then rebuild (`make up`).
+- New menu entry: profiles, with their assignments to users and groups and their roles.
+
 ## 0.6.0
 
 - The template asks for the two Clerk keys (optional). From the publishable key it fills in
