@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.0
+
+- The template no longer asks for the Clerk publishable key, the OIDC issuer and the secret key.
+  It creates `deploy/.env` and `frontend/.env.local` with those values empty: fill them in (README).
+  Existing files are not rewritten.
+- Updating an application from 0.7.1 or 0.7.2: the old version wants the secret key, and `--data`
+  does not reach it. Add the line `clerk_secret_key: sk_test_placeholder` to `.copier-answers.yml`,
+  commit, then run `copier update`: the line goes away and `deploy/.env` keeps your key.
+
 ## 0.7.2
 
 - Fix: in 0.7.1 the question for the Clerk secret key failed with "Required" before you could type.

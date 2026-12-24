@@ -11,7 +11,8 @@ _message_after_copy: |
 
   Next steps:
     cd {{ _copier_conf.dst_path }}
-    # in Clerk, set the session token claims (README, "Sign-in and authentication")
+    # fill in deploy/.env and frontend/.env.local, and set the session token claims in Clerk
+    # (README, "Sign-in and authentication")
     git init
     make component     # generate components/{{ component_name }} from component-template
     make validate      # check the manifests
@@ -56,43 +57,6 @@ multi_tenant:
   type: bool
   help: Will the application serve several organizations (tenants)?
   default: true
-
-# All required. The two keys have no default, so --defaults cannot skip them.
-clerk_publishable_key:
-  type: str
-  help: Publishable key of your Clerk instance (pk_test_... or pk_live_...)
-  validator: >-
-    {% if not clerk_publishable_key %}
-    Required: copy it from the API keys page of the Clerk Dashboard
-    {% elif not (clerk_publishable_key | regex_search('^pk_(test|live)_[A-Za-z0-9+/]+={0,2}$')) %}
-    A Clerk publishable key starts with pk_test_ or pk_live_
-    {% endif %}
-
-oidc_issuer_url:
-  type: str
-  help: >-
-    OIDC issuer of the access tokens (the Frontend API URL shown by Clerk).
-    The default is read from the publishable key
-  default: "https://{{ (clerk_publishable_key.split('_')[2] ~ '==') | b64decode | replace('$', '') }}"
-  validator: >-
-    {% if not oidc_issuer_url %}
-    Required
-    {% elif not (oidc_issuer_url | regex_search('^https://[^\\s]*[^\\s/]$')) %}
-    Use an https:// URL without a trailing slash
-    {% endif %}
-
-clerk_secret_key:
-  type: str
-  help: >-
-    Secret key of your Clerk instance (sk_test_... or sk_live_...), to keep Clerk users aligned.
-    Written only to deploy/.env
-  # shown while typing; the answers file template leaves it out, so it is not saved
-  validator: >-
-    {% if not clerk_secret_key %}
-    Required: copy it from the API keys page of the Clerk Dashboard
-    {% elif not (clerk_secret_key | regex_search('^sk_(test|live)_[A-Za-z0-9]+$')) %}
-    A Clerk secret key starts with sk_test_ or sk_live_
-    {% endif %}
 
 python_version:
   type: str

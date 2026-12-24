@@ -91,18 +91,23 @@ components, which check it.
    }
    ```
 
-2. In `frontend/.env.local` (already written by the template):
+2. In `frontend/.env.local`, write the publishable key (API keys page of the Clerk Dashboard):
 
    ```
    VITE_CLERK_PUBLISHABLE_KEY=pk_test_...
    ```
 
-3. In `deploy/.env`, already filled in by the template (the issuer is the Frontend API URL shown by Clerk):
+3. In `deploy/.env`, write the issuer (the Frontend API URL shown by Clerk, without a trailing
+   slash) and the secret key (API keys page):
 
    ```
    OIDC_ISSUER_URL=https://your-instance.clerk.accounts.dev
    OIDC_AUDIENCE={{ app_name }}
+   CLERK_SYNC_SECRET_KEY=sk_test_...
    ```
+
+   The template creates both files with these values empty; git ignores them. After cloning the
+   repository, create them again.
 
 4. `make up`
 
@@ -125,8 +130,8 @@ The two lists are kept aligned:
   which creates the user, or links the one with the same verified email, in the group `users`.
 - **identity to Clerk:** `components/clerk-sync` follows the events of identity. A user created
   there (by the API too) gets a Clerk account and signs in with the code sent by email; a
-  deactivated user is banned. The template asks for the secret key of the Clerk instance and writes it to
-  `deploy/.env`, which git ignores. To add or change it, edit that file (Clerk calls it
+  deactivated user is banned. It needs the secret key of the Clerk instance in
+  `deploy/.env`, which git ignores (Clerk calls it
   `CLERK_SECRET_KEY`; here the name is):
 
   ```
