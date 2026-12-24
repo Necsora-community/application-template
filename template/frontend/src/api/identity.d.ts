@@ -4,6 +4,28 @@
  */
 
 export interface paths {
+    "/v1/tenants/{tenantId}/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Register the signed-in person as a user of the tenant
+         * @description Requires scope `necsora-identity:read`, and a token of the person (not of an agent) with the claims `email`, `email_verified` and optionally `name`. Safe to repeat.
+         *
+         *     The user whose external subject is the token's `sub` is returned as it is, even when deactivated. Otherwise the user with that email, if not linked yet, is linked to the `sub`. Otherwise a user is created. Either way the person joins the group `users`; the default groups `admin` and `users` are created if the tenant has none.
+         */
+        put: operations["registerCurrentUser"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenantId}/users": {
         parameters: {
             query?: never;
@@ -20,7 +42,7 @@ export interface paths {
         /**
          * Create a user in a tenant
          * @description Requires scope `necsora-identity:admin`. Email and external subject are unique within
-         *     the tenant; the same person can exist in several tenants.
+         *     the tenant; the same person can exist in several tenants. The new user joins the group `users`, when the tenant has it.
          */
         post: operations["createUser"];
         delete?: never;
@@ -1101,6 +1123,35 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    registerCurrentUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Application tenant, chosen by the calling application */
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserOut"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
     listUsers: {
         parameters: {
             query?: {

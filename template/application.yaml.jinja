@@ -13,7 +13,13 @@ resources:
 
 components:
   - name: necsora-identity
-    version: ^0.10
+    version: ^0.11
+
+  # Creates in Clerk the users created in identity. Off while the secret key is empty
+  - name: clerk-sync
+    source: ./components/clerk-sync
+    config:
+      CLERK_SYNC_SECRET_KEY: ${CLERK_SYNC_SECRET_KEY:-}
 
   # Register of the modules installed in each application tenant
   - name: {{ app_name }}

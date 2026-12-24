@@ -10,6 +10,7 @@ by [`application.yaml`](application.yaml).
 | `application.yaml` | Components, resources and gateway routes |
 | `components/{{ component_name }}/` | The application's own logic |
 | `components/{{ app_name }}/` | Register of the modules installed in each tenant |
+| `components/clerk-sync/` | Creates in Clerk the users created in identity |
 | `frontend/` | React app (Vite), with optional sign-in through Clerk |
 | `manifests/` | Copies of the manifests of the published components |
 | `deploy/` | Generated files, not committed |
@@ -64,7 +65,8 @@ The register calls the module with the token of whoever asks, so installing need
 {%- if not multi_tenant %} A single-tenant component cannot be installed: only
 `necsora-identity` can.{% endif %}
 
-Install `necsora-identity` in each tenant: it creates the `admin` and `users` groups. Members of
+The default groups `admin` and `users` are created at the first sign-in (or by installing
+`necsora-identity`), and every new user joins `users`. Members of
 a module's `admin` group have all the permissions the module declared.
 
 **Authentication is on by default.** `AUTH=none` turns it off: anyone who reaches the gateway can
@@ -80,7 +82,10 @@ components, which check it.
    ```json
    {
      "aud": "{{ app_name }}",
-     "tid": "{% raw %}{{org.id || user.id}}{% endraw %}",
+     "tid": "{{ app_name }}",
+     "email": "{% raw %}{{user.primary_email_address}}{% endraw %}",
+     "email_verified": "{% raw %}{{user.email_verified}}{% endraw %}",
+     "name": "{% raw %}{{user.full_name}}{% endraw %}",
      "scope": "{% raw %}{{user.public_metadata.scope || '{% endraw %}necsora-identity:read {{ app_name }}:read {{ component_name }}:read {{ component_name }}:write{% raw %}'}}{% endraw %}"
    }
    ```
@@ -104,9 +109,30 @@ To keep the session token unchanged, put the claims in a
 [JWT template](https://clerk.com/docs/guides/sessions/jwt-templates) instead and set its name in
 `VITE_CLERK_JWT_TEMPLATE`.
 
-`tid` is the customer tenant: every component keeps the data of different `tid`s apart, so each
-Clerk organization (or person without one) sees only its own. Within the same `tid` the tenant in
-the path is **not** an access boundary: add your own check if your users must not see each other's.
+`tid` is the customer tenant: every component keeps the data of different `tid`s apart. Here it
+is the same for everyone, so the application has **one list of users and one set of data**: anyone
+who can sign up sees it. In the Clerk Dashboard restrict sign-up to the people you invite or add,
+unless that is what you want. To serve several companies instead, set `tid` to
+`{% raw %}{{org.id}}{% endraw %}`, use Clerk Organizations and run one synchronization per
+organization.
+
+## Users in Clerk and in necsora-identity
+
+The two lists are kept aligned:
+
+- **Clerk to identity:** at the first sign-in the frontend calls `PUT /v1/tenants/{tenantId}/me`,
+  which creates the user, or links the one with the same verified email, in the group `users`.
+- **identity to Clerk:** `components/clerk-sync` follows the events of identity. A user created
+  there (by the API too) gets a Clerk account and signs in with the code sent by email; a
+  deactivated user is banned. Put the secret key of the Clerk instance in `deploy/.env`:
+
+  ```
+  CLERK_SYNC_SECRET_KEY=sk_test_...
+  ```
+
+  Without it nothing is sent to Clerk. Users that existed on one side only are not aligned
+  afterwards, and a change Clerk refuses for long is only logged.
+
 To let someone manage users, agents, groups and modules, set `scope` in their Clerk public metadata, for example
 `necsora-identity:read necsora-identity:admin {{ app_name }}:read {{ app_name }}:write {{ component_name }}:read {{ component_name }}:write`.
 

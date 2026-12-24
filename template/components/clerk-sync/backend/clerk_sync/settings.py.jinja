@@ -1,0 +1,11 @@
+from necsora_core import ComponentSettings
+from pydantic import Field
+
+
+class Settings(ComponentSettings):
+    db_url: str = Field(description="Database URL (DB_URL)")
+    bus_url: str | None = Field(default=None, description="Event broker URL (BUS_URL)")
+    clerk_sync_secret_key: str = ""
+    clerk_sync_customer: str = "{{ app_name }}"
+    clerk_sync_api_url: str = "https://api.clerk.com/v1"
+    clerk_sync_migrate_on_start: bool = True

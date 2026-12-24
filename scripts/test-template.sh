@@ -24,15 +24,17 @@ for multi in true false; do
   if [ "$multi" = true ]; then
     grep -q "/v1/tenants/{tenantId}/installation" "$app/components/sample-core/api/openapi.yaml"
   fi
-  # lint and tests of the module register
-  (
-    cd "$app/components/sample/backend"
-    uv venv -q "$WORK/venv-$multi"
-    export VIRTUAL_ENV="$WORK/venv-$multi"
-    uv pip install -q -e ".[dev]"
-    "$VIRTUAL_ENV/bin/ruff" check . && "$VIRTUAL_ENV/bin/ruff" format --check .
-    "$VIRTUAL_ENV/bin/pytest" -q -p no:cacheprovider
-  )
+  # lint and tests of the components that come with the template
+  for component in sample clerk-sync; do
+    (
+      cd "$app/components/$component/backend"
+      uv venv -q "$WORK/venv-$component-$multi"
+      export VIRTUAL_ENV="$WORK/venv-$component-$multi"
+      uv pip install -q -e ".[dev]"
+      "$VIRTUAL_ENV/bin/ruff" check . && "$VIRTUAL_ENV/bin/ruff" format --check .
+      "$VIRTUAL_ENV/bin/pytest" -q -p no:cacheprovider
+    )
+  done
   # the committed API types are the ones of the OpenAPI files
   cp -r "$app/frontend/src/api" "$WORK/api-$multi"
   make -C "$app" api-types > /dev/null

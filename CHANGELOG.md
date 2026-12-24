@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0
+
+- One list of users with Clerk: whoever signs in becomes a user of `necsora-identity` 0.11, and
+  the new `clerk-sync` component creates in Clerk the users created there.
+- New users join the group `users`.
+- **The session claims changed**: `tid` is now the application name (one list for everyone), with
+  `email`, `email_verified` and `name`. Update them in Clerk; data kept under the old `tid`s is no
+  longer shown.
+
 ## 0.4.2
 
 - **Authentication is on by default**: `make up` and `make deploy` need `OIDC_ISSUER_URL` and

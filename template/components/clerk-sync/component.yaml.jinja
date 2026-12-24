@@ -1,0 +1,50 @@
+apiVersion: necsora.com/v0
+kind: Component
+metadata:
+  name: clerk-sync
+  version: 0.1.0
+  description: "Creates and blocks in Clerk the users that necsora-identity creates and deactivates"
+  license: AGPL-3.0-only
+  maturity: experimental
+
+runtime:
+  image: ghcr.io/necsora-community/{{ app_name }}-clerk-sync:0.1.0
+  port: 8080
+
+requires:
+  resources:
+    - name: db
+      type: postgres
+    - name: bus
+      type: broker
+  components:
+    - name: necsora-identity
+      version: ^0.11
+
+consumes:
+  events:
+    - type: com.necsora.necsora-identity.user.created
+      required: true
+    - type: com.necsora.necsora-identity.user.deactivated
+      required: true
+
+config:
+  - name: CLERK_SYNC_SECRET_KEY
+    description: Secret key of the Clerk instance; empty turns the synchronization off
+    default: ""
+  - name: CLERK_SYNC_CUSTOMER
+    description: Customer tenant (the token's tid) whose users are synchronized
+    default: {{ app_name }}
+  - name: CLERK_SYNC_MIGRATE_ON_START
+    description: Apply database migrations when the service starts
+    default: true
+
+security:
+  auth: oidc
+  scopes: []
+  tenancy: multi
+
+agent:
+  summary: >
+    Internal component with no operations: it keeps the accounts of Clerk aligned with the users
+    of necsora-identity. Do not call it.

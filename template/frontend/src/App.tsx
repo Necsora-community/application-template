@@ -1,8 +1,8 @@
 import { ClerkProvider, SignIn, useAuth, useClerk, useUser } from '@clerk/react'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import Agents from './Agents'
-import { createApi, type TokenSource } from './api/client'
+import { createApi, tenantId, type TokenSource } from './api/client'
 import AppShell from './AppShell'
 import { useI18n } from './i18n'
 import Groups from './Groups'
@@ -40,6 +40,7 @@ function ClerkSession() {
   const { signOut } = useClerk()
   const { user } = useUser()
   const token = useCallback(() => getToken({ template: clerkTemplate }), [getToken])
+  const registered = useRegistration(token, Boolean(isSignedIn))
 
   if (!isLoaded) return <main className="shell">…</main>
   if (!isSignedIn) {
@@ -49,6 +50,7 @@ function ClerkSession() {
       </main>
     )
   }
+  if (!registered) return <main className="shell">…</main>
   return (
     <Workspace
       userName={user?.fullName ?? user?.primaryEmailAddress?.emailAddress ?? ''}
@@ -56,6 +58,27 @@ function ClerkSession() {
       onLogout={() => void signOut()}
     />
   )
+}
+
+// Whoever signs in becomes a user of necsora-identity (or is linked to the one with their email).
+// The app opens even if this fails, for example when the token carries no verified email.
+function useRegistration(token: TokenSource, signedIn: boolean) {
+  const [done, setDone] = useState(false)
+
+  useEffect(() => {
+    if (!signedIn) return
+    let active = true
+    createApi(token)
+      .identity.PUT('/v1/tenants/{tenantId}/me', { params: { path: { tenantId } } })
+      .catch(() => undefined)
+      .finally(() => active && setDone(true))
+    return () => {
+      active = false
+      setDone(false)
+    }
+  }, [token, signedIn])
+
+  return done
 }
 
 function Workspace({ userName, token, onLogout }: { userName?: string; token: TokenSource; onLogout?: () => void }) {

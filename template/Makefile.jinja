@@ -39,6 +39,7 @@ validate: check-component
 	$(VALIDATE) application.yaml --components manifests
 	$(VALIDATE) $(COMPONENT_DIR)/component.yaml --check-files
 	$(VALIDATE) $(MODULES_DIR)/component.yaml --check-files
+	$(VALIDATE) components/clerk-sync/component.yaml --check-files
 
 # deploy/ is generated: change application.yaml, not the files in it
 deploy: check-component
@@ -53,9 +54,10 @@ down:
 test: check-component
 	cd $(COMPONENT_DIR)/backend && pip install -e ".[dev]" && ruff check . && ruff format --check . && pytest
 	cd $(MODULES_DIR)/backend && pip install -e ".[dev]" && ruff check . && ruff format --check . && pytest
+	cd components/clerk-sync/backend && pip install -e ".[dev]" && ruff check . && ruff format --check . && pytest
 
 # Refresh the manifest of a published component: make manifests IDENTITY_VERSION=x.y.z
-IDENTITY_VERSION ?= 0.10.0
+IDENTITY_VERSION ?= 0.11.0
 manifests:
 	curl -fsSL -o manifests/necsora-identity/component.yaml \
 		https://raw.githubusercontent.com/Necsora-community/necsora-identity/v$(IDENTITY_VERSION)/component.yaml
