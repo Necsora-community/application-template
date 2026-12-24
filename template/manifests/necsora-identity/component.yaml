@@ -1,0 +1,72 @@
+apiVersion: necsora.com/v0
+kind: Component
+metadata:
+  name: necsora-identity
+  version: 0.3.0
+  description: "Users, roles and agent clients per tenant, linked to an external identity provider"
+  license: AGPL-3.0-only
+  repository: https://github.com/Necsora-community/necsora-identity
+  tags: [identity, users, organizations, roles, agents]
+  maturity: experimental
+
+runtime:
+  image: ghcr.io/necsora-community/necsora-identity:0.3.0
+  port: 8080
+
+provides:
+  api:
+    openapi: ./api/openapi.yaml
+    basePath: /v1
+  events:
+    - type: com.necsora.necsora-identity.user.created
+      schema: ./events/user.created.json
+      description: A user was created
+    - type: com.necsora.necsora-identity.user.deactivated
+      schema: ./events/user.deactivated.json
+      description: A user was deactivated; the agents they owned are revoked
+    - type: com.necsora.necsora-identity.agent-client.registered
+      schema: ./events/agent-client.registered.json
+      description: An agent was registered to act in a tenant
+    - type: com.necsora.necsora-identity.agent-client.revoked
+      schema: ./events/agent-client.revoked.json
+      description: An agent was revoked
+  mcp:
+    enabled: true
+    path: /mcp
+
+requires:
+  resources:
+    - name: db
+      type: postgres
+    - name: bus
+      type: broker
+
+config:
+  - name: NECSORA_IDENTITY_MIGRATE_ON_START
+    description: Apply database migrations when the service starts
+    default: true
+
+security:
+  auth: oidc
+  scopes:
+    - necsora-identity:read
+    - necsora-identity:admin
+  tenancy: multi
+
+agent:
+  summary: >
+    Use this component to find out who exists in a tenant and what they may do: users, their
+    role (owner, admin, member, viewer) and the agents that act for them, each with an
+    accountable owner and a fixed list of scopes. Every call names the application tenant in
+    the path (/v1/tenants/{tenantId}/...), chosen by the calling application; a tenant needs
+    no setup, it exists as soon as something is stored under it. Use it to resolve an
+    identity-provider subject to a person (listUsers with externalSubject), to list the users
+    of a tenant, and to register or revoke an agent. It does not sign anyone in and does not
+    issue tokens: those come from the external identity provider. Deactivating a user revokes
+    the agents they own. getUsage returns the caller's own usage, hour by hour, and listCalls the log of its own calls (who made each one, when, which operation, the status), newest first.
+  examples:
+    - "Who are the owners of the tenant fit-point and are they all active?"
+    - "Which person is behind the identity-provider subject user_2abc in the tenant fit-point?"
+    - "Register the agent support-bot in the tenant fit-point, owned by Maria, with the scope necsora-catalog:read"
+    - "How many requests did I make to this component yesterday, per tenant?"
+    - "Which calls to this component failed in the last hour, and which agent made them?"

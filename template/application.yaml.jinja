@@ -1,0 +1,28 @@
+apiVersion: necsora.com/v0
+kind: Application
+metadata:
+  name: {{ app_name }}
+  version: 0.1.0
+  description: {{ description | tojson }}
+
+resources:
+  - name: db
+    type: postgres
+  - name: bus
+    type: broker
+
+components:
+  - name: necsora-identity
+    version: ^0.3
+
+  # The application's own logic (see `make component`)
+  - name: {{ component_name }}
+    source: ./components/{{ component_name }}
+
+# Locally, routed components are published on ports 8080, 8081, ... in this order
+gateway:
+  routes:
+    - component: necsora-identity
+      path: /identity
+    - component: {{ component_name }}
+      path: /app

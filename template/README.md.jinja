@@ -1,0 +1,46 @@
+# {{ app_name }}
+
+{{ description }}
+
+A [Necsora](https://necsora.com) application, generated from `application-template`. It is described
+by [`application.yaml`](application.yaml).
+
+| Path | Contents |
+|---|---|
+| `application.yaml` | Components, resources and gateway routes |
+| `components/{{ component_name }}/` | The application's own logic |
+| `manifests/` | Copies of the manifests of the published components |
+| `deploy/` | Generated files, not committed |
+| `docs/` | Documentation of the application |
+
+## Requirements
+
+Docker, [uv](https://docs.astral.sh/uv/), [Copier](https://copier.readthedocs.io/), `make`, and
+Python {{ python_version }} in a virtual environment for `make test`.
+
+## Start
+
+```bash
+make component   # only once, then commit the result
+make validate
+make up
+```
+
+| Service | URL |
+|---|---|
+| necsora-identity | http://localhost:8080/docs |
+| {{ component_name }} | http://localhost:8081/docs |
+
+**Local use only:** authentication is disabled (`AUTH_MODE=none`).
+
+## Add a component
+
+1. Add it under `components:` in `application.yaml`, with a `version` or a local `source`.
+2. For a published component, put its `component.yaml` in `manifests/<name>/`.
+3. Add a route under `gateway.routes` if it must be reachable from outside.
+4. Run `make validate`.
+
+## Current limits
+
+`necsora-deployer` generates a local `docker-compose.yaml` only: no gateway (the route paths are not
+applied, each service has its own port) and no production platform.

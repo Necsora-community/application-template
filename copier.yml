@@ -1,0 +1,56 @@
+_min_copier_version: "9.4.0"
+_subdirectory: template
+_answers_file: .copier-answers.yml
+
+_message_after_copy: |
+  Application "{{ app_name }}" created in {{ _copier_conf.dst_path }}
+
+  Next steps:
+    cd {{ _copier_conf.dst_path }}
+    git init
+    make component     # generate components/{{ component_name }} from component-template
+    make validate      # check the manifests
+    make up            # generate deploy/ and start everything locally
+    git add -A && git commit -m "chore: generate from application-template"
+
+app_name:
+  type: str
+  help: Application name, in kebab-case (e.g. association-manager)
+  validator: >-
+    {% if not (app_name | regex_search('^[a-z][a-z0-9]*(-[a-z0-9]+)*$')) %}
+    Use kebab-case: lowercase letters, digits and single dashes, starting with a letter
+    {% elif app_name | length > 35 %}
+    Use at most 35 characters
+    {% endif %}
+
+description:
+  type: str
+  help: One sentence describing what the application does
+  validator: >-
+    {% if description | length < 10 or description | length > 200 %}
+    Write between 10 and 200 characters
+    {% endif %}
+
+component_name:
+  type: str
+  help: Name of the component that holds the application's own logic
+  default: "{{ app_name }}-core"
+  validator: >-
+    {% if not (component_name | regex_search('^[a-z][a-z0-9]*(-[a-z0-9]+)*$')) %}
+    Use kebab-case: lowercase letters, digits and single dashes, starting with a letter
+    {% elif component_name | length > 40 %}
+    Use at most 40 characters
+    {% elif component_name in ['db', 'bus', 'necsora-identity'] %}
+    This name is already used in application.yaml
+    {% endif %}
+
+multi_tenant:
+  type: bool
+  help: Will the application serve several organizations (tenants)?
+  default: true
+
+python_version:
+  type: str
+  help: Python version of the application component
+  choices: ["3.12", "3.13"]
+  default: "3.12"

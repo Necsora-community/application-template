@@ -1,0 +1,47 @@
+.PHONY: component check-component validate deploy up down test manifests
+
+COMPONENT := {{ component_name }}
+COMPONENT_DIR := components/$(COMPONENT)
+
+COMPONENT_TEMPLATE ?= gh:necsora-community/component-template
+CONVENTIONS ?= git+https://github.com/Necsora-community/necsora-conventions@v0.5.0
+DEPLOYER ?= git+https://github.com/Necsora-community/necsora-deployer
+VALIDATE ?= uvx --from $(CONVENTIONS) necsora-validate
+DEPLOY ?= uvx --from $(DEPLOYER) necsora-deploy
+COMPOSE := docker compose -p {{ app_name }} -f deploy/docker-compose.yaml
+
+# Generate the application's own component (only once)
+component:
+	@test ! -e $(COMPONENT_DIR)/component.yaml || { echo '$(COMPONENT_DIR) already exists'; exit 1; }
+	copier copy --defaults \
+		--data component_name=$(COMPONENT) \
+		--data description={{ ("Domain logic of the " ~ app_name ~ " application") | tojson }} \
+		--data multi_tenant={{ multi_tenant | tojson }} \
+		--data python_version={{ python_version }} \
+		$(COMPONENT_TEMPLATE) $(COMPONENT_DIR)
+
+check-component:
+	@test -f $(COMPONENT_DIR)/component.yaml || { echo 'Run `make component` first'; exit 1; }
+
+validate: check-component
+	$(VALIDATE) application.yaml --components manifests
+	$(VALIDATE) $(COMPONENT_DIR)/component.yaml --check-files
+
+# deploy/ is generated: change application.yaml, not the files in it
+deploy: check-component
+	$(DEPLOY) application.yaml --components manifests -o deploy
+
+up: deploy
+	$(COMPOSE) up --build
+
+down:
+	$(COMPOSE) down
+
+test: check-component
+	cd $(COMPONENT_DIR)/backend && pip install -e ".[dev]" && ruff check . && ruff format --check . && pytest
+
+# Refresh the manifest of a published component: make manifests IDENTITY_VERSION=x.y.z
+IDENTITY_VERSION ?= 0.3.0
+manifests:
+	curl -fsSL -o manifests/necsora-identity/component.yaml \
+		https://raw.githubusercontent.com/Necsora-community/necsora-identity/v$(IDENTITY_VERSION)/component.yaml
