@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+- Sign-in setup: the claims go in the Clerk session token; a JWT template is optional.
+
 ## 0.3.0
 
 - `necsora-identity` 0.5, with screens for users, roles and agents.

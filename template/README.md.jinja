@@ -50,7 +50,7 @@ for the users, roles and agents kept by `necsora-identity`. After changing an AP
 The frontend signs users in with [Clerk](https://clerk.com) and sends their token to the
 components, which check it.
 
-1. In the Clerk Dashboard, create a JWT template named `necsora` with these claims:
+1. In the Clerk Dashboard, under Sessions, customize the session token with these claims:
 
    ```json
    {
@@ -64,7 +64,6 @@ components, which check it.
 
    ```
    VITE_CLERK_PUBLISHABLE_KEY=pk_test_...
-   VITE_CLERK_JWT_TEMPLATE=necsora
    ```
 
 3. In `deploy/.env` (the issuer is the Frontend API URL shown by Clerk):
@@ -75,6 +74,10 @@ components, which check it.
    ```
 
 4. `make up AUTH=oidc`
+
+To keep the session token unchanged, put the claims in a
+[JWT template](https://clerk.com/docs/guides/sessions/jwt-templates) instead and set its name in
+`VITE_CLERK_JWT_TEMPLATE`.
 
 `tid` is the customer tenant: every component keeps the data of different `tid`s apart, so each
 Clerk organization (or person without one) sees only its own. Within the same `tid` the tenant in
