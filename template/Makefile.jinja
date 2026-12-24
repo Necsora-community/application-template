@@ -1,14 +1,21 @@
-.PHONY: component check-component validate deploy up down test manifests frontend-install frontend-dev frontend-check
+.PHONY: component check-component validate deploy up down test manifests frontend-install frontend-dev frontend-check api-types production
 
 COMPONENT := {{ component_name }}
 COMPONENT_DIR := components/$(COMPONENT)
 
 COMPONENT_TEMPLATE ?= gh:necsora-community/component-template
 CONVENTIONS ?= git+https://github.com/Necsora-community/necsora-conventions@v0.5.0
-DEPLOYER ?= git+https://github.com/Necsora-community/necsora-deployer
+DEPLOYER ?= git+https://github.com/Necsora-community/necsora-deployer@v0.1.0
 VALIDATE ?= uvx --from $(CONVENTIONS) necsora-validate
 DEPLOY ?= uvx --from $(DEPLOYER) necsora-deploy
 COMPOSE := docker compose -p {{ app_name }} -f deploy/docker-compose.yaml
+
+# Local port of the gateway
+GATEWAY_PORT ?= 8000
+export GATEWAY_PORT
+
+# AUTH=oidc makes the components check tokens (OIDC_ISSUER_URL and OIDC_AUDIENCE in deploy/.env)
+AUTH ?= none
 
 # Generate the application's own component (only once)
 component:
@@ -29,7 +36,7 @@ validate: check-component
 
 # deploy/ is generated: change application.yaml, not the files in it
 deploy: check-component
-	$(DEPLOY) application.yaml --components manifests -o deploy
+	$(DEPLOY) application.yaml --components manifests --auth $(AUTH) -o deploy
 
 up: deploy
 	$(COMPOSE) up --build
@@ -41,10 +48,21 @@ test: check-component
 	cd $(COMPONENT_DIR)/backend && pip install -e ".[dev]" && ruff check . && ruff format --check . && pytest
 
 # Refresh the manifest of a published component: make manifests IDENTITY_VERSION=x.y.z
-IDENTITY_VERSION ?= 0.3.0
+IDENTITY_VERSION ?= 0.5.0
 manifests:
 	curl -fsSL -o manifests/necsora-identity/component.yaml \
 		https://raw.githubusercontent.com/Necsora-community/necsora-identity/v$(IDENTITY_VERSION)/component.yaml
+	curl -fsSL -o manifests/necsora-identity/openapi.yaml \
+		https://raw.githubusercontent.com/Necsora-community/necsora-identity/v$(IDENTITY_VERSION)/api/openapi.yaml
+
+# Regenerate the TypeScript types of the APIs from their OpenAPI files
+api-types: check-component
+	cd frontend && CORE_OPENAPI=../$(COMPONENT_DIR)/api/openapi.yaml npm run api-types
+
+# Build the frontend and generate the files for a single production server (see README)
+production: check-component frontend-install
+	cd frontend && VITE_API_URL=/ npm run build
+	$(DEPLOY) application.yaml --components manifests --target production --frontend frontend/dist -o deploy
 
 frontend-install:
 	npm --prefix frontend ci

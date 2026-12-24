@@ -2,9 +2,9 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
-// Locally /api goes through the Vite proxy to the application's component: same origin for the
-// browser, so no CORS. 8081 is the port `make up` gives to that component.
-const backend = process.env.BACKEND_URL ?? 'http://localhost:8081'
+// Locally /api goes through the Vite proxy to the gateway started by `make up`: same origin for the
+// browser, so no CORS.
+const backend = process.env.BACKEND_URL ?? `http://localhost:${process.env.GATEWAY_PORT ?? 8000}`
 
 export default defineConfig({
   plugins: [react()],
@@ -25,6 +25,6 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     // Tests do not depend on your .env.local
-    env: { VITE_API_URL: 'http://localhost/api', VITE_CLERK_PUBLISHABLE_KEY: '', VITE_TENANT_ID: '' },
+    env: { VITE_API_URL: 'http://localhost/api', VITE_CLERK_PUBLISHABLE_KEY: '', VITE_TENANT_ID: '', VITE_CLERK_JWT_TEMPLATE: '' },
   },
 })

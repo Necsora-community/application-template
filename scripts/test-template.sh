@@ -14,5 +14,11 @@ for multi in true false; do
     --data "multi_tenant=$multi" "$TEMPLATE" "$app" > /dev/null
   make -C "$app" component validate deploy frontend-install frontend-check
   docker compose -f "$app/deploy/docker-compose.yaml" config --quiet
+  # the committed API types are the ones of the OpenAPI files
+  cp -r "$app/frontend/src/api" "$WORK/api-$multi"
+  make -C "$app" api-types > /dev/null
+  # comments carry the component name, the types must be identical
+  diff -r -I "^ *\*" "$WORK/api-$multi" "$app/frontend/src/api"
+  make -C "$app" production > /dev/null
 done
 echo "Template OK"

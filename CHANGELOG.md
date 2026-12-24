@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- `necsora-identity` 0.5, with screens for users, roles and agents.
+- TypeScript types generated from the OpenAPI files (`make api-types`).
+- One gateway in front of the components; `make up AUTH=oidc` and `make production`.
+
 ## 0.2.2
 
 - The application name is shown in the top bar, the item field has a placeholder and the local

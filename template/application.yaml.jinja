@@ -13,13 +13,14 @@ resources:
 
 components:
   - name: necsora-identity
-    version: ^0.3
+    version: ^0.5
 
   # The application's own logic (see `make component`)
   - name: {{ component_name }}
     source: ./components/{{ component_name }}
 
-# Locally, routed components are published on ports 8080, 8081, ... in this order
+# The gateway is the only thing published: each component is reachable under its path.
+# For production set `host:` here or GATEWAY_HOST in deploy/.env
 gateway:
   routes:
     - component: necsora-identity

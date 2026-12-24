@@ -1,7 +1,0 @@
-{%- if multi_tenant %}
-const tenant = import.meta.env.VITE_TENANT_ID || 'demo'
-
-export const itemsPath = `/v1/tenants/${encodeURIComponent(tenant)}/items`
-{%- else %}
-export const itemsPath = '/v1/items'
-{%- endif %}
