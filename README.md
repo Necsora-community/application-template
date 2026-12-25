@@ -4,16 +4,34 @@
 application: an `application.yaml` with `necsora-identity`, Postgres and a broker, plus the register of
 installed modules, the synchronization of users with Clerk, a place for the application's own component, and a React frontend.
 
+## Create an application
+
 ```bash
 copier copy gh:necsora-community/application-template my-app
 cd my-app
-# Clerk values: preset them once (see below), or write them in deploy/.env and frontend/.env.local
+git init
 make component   # generates the app's component from component-template
 make validate
-# then configure sign-in (see the app's README), or try without it: make up AUTH=none
-make up
-make frontend-install frontend-dev   # in another terminal
+make up          # or make up AUTH=none, to try it without sign-in on your machine only
+make frontend-install frontend-dev   # in another terminal, then open http://localhost:5173
 ```
+
+Before `make up`, preset [your Clerk values](#your-clerk-values) or write them in `deploy/.env` and
+`frontend/.env.local`, and set up Clerk (below).
+
+### Administrator
+
+`copier` asks for the email and the password of the first administrator (leave the email empty to
+skip). `make up` creates that user in Clerk with all the permissions of the application, then takes
+email and password out of `deploy/.env`. A user who exists already only gets the permissions and
+keeps their password.
+
+For this to work, in the Clerk Dashboard:
+
+- enable sign-in with password;
+- set the session token claims of the app's README ("Sign-in and authentication"), `scope` included:
+  the permissions travel there. If several applications share a Clerk instance, check the default
+  value of `scope`: it names one application, and ordinary users of the others get no permissions.
 
 ### Your Clerk values
 
@@ -32,6 +50,25 @@ defaults:
 The file holds a secret: keep it readable by you only (`chmod 600`) and out of any repository.
 Without it the values are left empty, to be written in the two files by hand. Existing files are
 never rewritten.
+
+## Update an existing application
+
+```bash
+cd my-app
+git status      # commit your changes first
+copier update
+```
+
+`deploy/.env` and `frontend/.env.local` are never rewritten. To make someone administrator, add
+their email to `deploy/.env`, then run `make admin`, sign out and sign in again:
+
+```bash
+echo "ADMIN_EMAIL=you@example.com" >> deploy/.env   # ADMIN_PASSWORD too, if the user is new
+make admin
+```
+
+An application created with 0.7.1 or 0.7.2 needs one step more before `copier update`: see 0.8.0 in
+the [CHANGELOG](CHANGELOG.md).
 
 ## Develop the template
 
