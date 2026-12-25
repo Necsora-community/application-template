@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""Creates in Clerk the administrator of {{ app_name }}, who can do everything in it.
+
+It reads ADMIN_EMAIL, ADMIN_PASSWORD and CLERK_SYNC_SECRET_KEY from deploy/.env and, once done,
+takes the first two out of the file. A user who exists already gets the permissions and keeps
+their password. `make up` runs it; `make admin` runs it alone.
+"""
+
+import json
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+ENV = Path(__file__).resolve().parent.parent / "deploy" / ".env"
+API = "https://api.clerk.com/v1"
+SCOPES = [
+    "necsora-identity:read",
+    "necsora-identity:admin",
+    "{{ app_name }}:read",
+    "{{ app_name }}:write",
+    "{{ component_name }}:read",
+    "{{ component_name }}:write",
+]
+
+
+def read_env() -> dict[str, str]:
+    if not ENV.exists():
+        return {}
+    values = {}
+    for line in ENV.read_text().splitlines():
+        name, found, value = line.partition("=")
+        if found and not name.startswith("#"):
+            value = value.strip()
+            if len(value) > 1 and value[0] == value[-1] and value[0] in "'\"":
+                value = value[1:-1]
+            values[name.strip()] = value
+    return values
+
+
+def call(key: str, method: str, path: str, body: dict | None = None):
+    request = urllib.request.Request(
+        API + path,
+        method=method,
+        data=None if body is None else json.dumps(body).encode(),
+        headers={
+            "Authorization": f"Bearer {key}",
+            "Content-Type": "application/json",
+            "User-Agent": "necsora-create-admin",
+        },
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            return json.load(response)
+    except urllib.error.HTTPError as error:
+        try:
+            reason = "; ".join(e.get("long_message") or e["message"] for e in json.load(error)["errors"])
+        except (ValueError, KeyError):
+            reason = error.reason
+        sys.exit(f"Administrator not created, Clerk answered {error.code}: {reason}")
+    except urllib.error.URLError as error:
+        sys.exit(f"Administrator not created, Clerk cannot be reached: {error.reason}")
+
+
+def main() -> None:
+    env = read_env()
+    email, password = env.get("ADMIN_EMAIL"), env.get("ADMIN_PASSWORD")
+    if not email:
+        return
+    key = env.get("CLERK_SYNC_SECRET_KEY")
+    if not key:
+        sys.exit("Administrator not created yet: set CLERK_SYNC_SECRET_KEY in deploy/.env")
+
+    users = call(key, "GET", "/users?" + urllib.parse.urlencode({"email_address": email}))
+    if users:
+        user = users[0]
+        scope = str((user.get("public_metadata") or {}).get("scope", "")).split()
+        scope = " ".join(dict.fromkeys(scope + SCOPES))
+        call(key, "PATCH", f"/users/{user['id']}/metadata", {"public_metadata": {"scope": scope}})
+        print(f"{email} is now administrator; the password in Clerk is unchanged")
+    elif not password:
+        sys.exit(f"Administrator not created: set ADMIN_PASSWORD in deploy/.env for {email}")
+    else:
+        body = {
+            "email_address": [email],
+            "password": password,
+            "public_metadata": {"scope": " ".join(SCOPES)},
+        }
+        call(key, "POST", "/users", body)
+        print(f"Administrator {email} created")
+
+    kept = [
+        line
+        for line in ENV.read_text().splitlines(keepends=True)
+        if not line.startswith(("ADMIN_EMAIL=", "ADMIN_PASSWORD="))
+    ]
+    ENV.write_text("".join(kept))
+
+
+if __name__ == "__main__":
+    main()

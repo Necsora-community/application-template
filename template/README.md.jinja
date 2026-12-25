@@ -116,8 +116,9 @@ components, which check it.
    CLERK_SYNC_SECRET_KEY=sk_test_...
    ```
 
-   The template creates both files with these values empty; git ignores them. After cloning the
-   repository, create them again.
+   The template creates both files, filled in with the values preset in your Copier settings (see the
+   application-template README) or empty; git ignores them. After cloning the repository, create them
+   again.
 
 4. `make up`
 
@@ -131,6 +132,16 @@ who can sign up sees it. In the Clerk Dashboard restrict sign-up to the people y
 unless that is what you want. To serve several companies instead, set `tid` to
 `{% raw %}{{org.id}}{% endraw %}`, use Clerk Organizations and run one synchronization per
 organization.
+
+## Administrator
+
+`copier` asks for the email and the password of the first administrator and writes them to
+`deploy/.env`. Once the secret key is in that file, `make up` (or `make admin`) creates the user in
+Clerk with all the permissions of the application, and takes email and password out of the file. A
+user who exists already only gets the permissions. In the Clerk Dashboard enable sign-in with
+password, and set the session token claims above: the permissions travel in `scope`.
+
+To create one later, add `ADMIN_EMAIL` and `ADMIN_PASSWORD` to `deploy/.env` and run `make admin`.
 
 ## Users in Clerk and in necsora-identity
 

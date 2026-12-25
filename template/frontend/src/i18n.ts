@@ -6,6 +6,7 @@ export type Lang = 'it' | 'en'
 const it = {
   'nav.label': 'Menu principale',
   'menu.admin': 'Admin',
+  'section.home': 'Home',
   'section.users': 'Utenti',
   'section.groups': 'Gruppi',
   'section.profiles': 'Profili',
@@ -94,6 +95,7 @@ export type MessageKey = keyof typeof it
 const en: Record<MessageKey, string> = {
   'nav.label': 'Main menu',
   'menu.admin': 'Admin',
+  'section.home': 'Home',
   'section.users': 'Users',
   'section.groups': 'Groups',
   'section.profiles': 'Profiles',

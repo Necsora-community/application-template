@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.10.0
+
+- `deploy/.env` and `frontend/.env.local` are filled in with the Clerk values that you preset in
+  `~/.config/copier/settings.yml` (README). Nothing is asked and nothing is saved in the answers file.
+- `copier` asks for the email and the password of the first administrator; `make up` or
+  `make admin` creates that user in Clerk with all the permissions. Existing applications: add
+  `ADMIN_EMAIL` and `ADMIN_PASSWORD` to `deploy/.env`, then `make admin`.
+- The app opens on an empty home page instead of the list of users. The name of the app, in the top
+  bar, leads back to it.
+
 ## 0.9.0
 
 - `make component` creates a virtual environment in each component (`components/<name>/.venv`) and

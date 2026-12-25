@@ -11,8 +11,8 @@ _message_after_copy: |
 
   Next steps:
     cd {{ _copier_conf.dst_path }}
-    # fill in deploy/.env and frontend/.env.local, and set the session token claims in Clerk
-    # (README, "Sign-in and authentication")
+    # fill in deploy/.env and frontend/.env.local, and in Clerk enable passwords and set the
+    # session token claims (README, "Sign-in and authentication")
     git init
     make component     # generate components/{{ component_name }} from component-template
     make validate      # check the manifests
@@ -57,6 +57,52 @@ multi_tenant:
   type: bool
   help: Will the application serve several organizations (tenants)?
   default: true
+
+# The values of the local settings files. Never asked and never saved in the answers file: each
+# developer presets them in ~/.config/copier/settings.yml, under `defaults` (see README).
+clerk_publishable_key:
+  type: str
+  default: ""
+  when: false
+
+oidc_issuer_url:
+  type: str
+  # read from the publishable key, which is the base64 of the Frontend API host followed by $
+  default: >-
+    {% if clerk_publishable_key %}https://{{ (clerk_publishable_key.split('_')[2] ~ '==') | b64decode | replace('$', '') }}{% endif %}
+  when: false
+
+oidc_audience:
+  type: str
+  default: "{{ app_name }}"
+  when: false
+
+clerk_secret_key:
+  type: str
+  default: ""
+  when: false
+
+# The first administrator (scripts/create_admin.py). Both can be left empty. They are not secret
+# questions, so they show while typing; the answers file template leaves the password out. Its
+# default stays valid: `copier update` renders the old version without it.
+admin_email:
+  type: str
+  help: Email of the administrator, who signs in and can do everything (empty to skip)
+  default: ""
+  validator: >-
+    {% if admin_email and not (admin_email | regex_search('^[^@\\s\'"]+@[^@\\s\'"]+\\.[^@\\s\'"]+$')) %}
+    Write an email address, or leave it empty
+    {% endif %}
+
+admin_password:
+  type: str
+  help: Password of the administrator (at least 8 characters; visible while you type)
+  default: ""
+  when: "{{ admin_email != '' }}"
+  validator: >-
+    {% if admin_password and (admin_password | length < 8 or "'" in admin_password) %}
+    Use at least 8 characters, without single quotes
+    {% endif %}
 
 python_version:
   type: str

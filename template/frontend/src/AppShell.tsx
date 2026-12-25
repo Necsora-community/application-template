@@ -13,6 +13,9 @@ export type MenuGroup = { id: string; label: string; items: Section[] }
 // The page of the signed-in user: reached from the photo and the settings, not from the main menu.
 export const ACCOUNT_SECTION = 'account'
 
+// The empty page the app opens on: reached again from the name of the app.
+export const HOME_SECTION = 'home'
+
 type Props = {
   userName: string
   menu: MenuGroup[]
@@ -63,7 +66,16 @@ export default function AppShell({ userName, menu, active, title, photo, onSelec
   return (
     <div className="app">
       <header className="app-header" ref={headerRef}>
-        <span className="app-name">{appName}</span>
+        <button
+          className="app-name"
+          aria-current={active === HOME_SECTION ? 'page' : undefined}
+          onClick={() => {
+            setOpen(null)
+            onSelect(HOME_SECTION)
+          }}
+        >
+          {appName}
+        </button>
         <nav aria-label={t('nav.label')} className="app-nav">
           {menu.map((group) => (
             <div key={group.id} className="menu-anchor">

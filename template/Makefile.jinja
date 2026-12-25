@@ -1,4 +1,4 @@
-.PHONY: component venvs check-component validate deploy up down test manifests frontend-install frontend-dev frontend-check api-types production
+.PHONY: component venvs admin check-component validate deploy up down test manifests frontend-install frontend-dev frontend-check api-types production
 
 COMPONENT := {{ component_name }}
 COMPONENT_DIR := components/$(COMPONENT)
@@ -54,7 +54,12 @@ deploy: check-component
 	$(DEPLOY) application.yaml --components manifests --auth $(AUTH) -o deploy
 
 up: deploy
+	-@python3 scripts/create_admin.py
 	$(COMPOSE) up --build
+
+# Create the administrator of deploy/.env in Clerk (`make up` does it too)
+admin:
+	@python3 scripts/create_admin.py
 
 down:
 	$(COMPOSE) down

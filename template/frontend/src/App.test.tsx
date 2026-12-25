@@ -42,6 +42,20 @@ function open(name: string) {
   fireEvent.click(screen.getByRole('button', { name }))
 }
 
+it('opens on an empty home page, reached again from the name of the app', async () => {
+  const { container } = render(<App />)
+  const empty = () => {
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Home')
+    expect(container.querySelector('main')?.children).toHaveLength(1)
+  }
+
+  empty()
+  open('Utenti')
+  expect(await screen.findByText('ada@example.com')).toBeTruthy()
+  fireEvent.click(container.querySelector('.app-name')!)
+  empty()
+})
+
 it('lists the users and deactivates one', async () => {
   render(<App />)
   open('Utenti')

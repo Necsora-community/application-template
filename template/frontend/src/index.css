@@ -155,7 +155,11 @@ button.ghost {
   border-bottom: 1px solid var(--border);
 }
 
-.app-name {
+/* The name of the app is a button back to the home page, without the look of one */
+button.app-name {
+  padding: 0;
+  background: transparent;
+  color: inherit;
   font-weight: 600;
 }
 

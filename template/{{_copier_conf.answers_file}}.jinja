@@ -1,2 +1,2 @@
 # Changes here will be overwritten by Copier; do not edit manually.
-{{ _copier_answers | to_nice_yaml -}}
+{{ dict(_copier_answers.items() | rejectattr('0', 'equalto', 'admin_password')) | to_nice_yaml -}}

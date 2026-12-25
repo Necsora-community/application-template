@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import Account from './Account'
 import Agents from './Agents'
 import { createApi, tenantId, type TokenSource } from './api/client'
-import AppShell, { ACCOUNT_SECTION } from './AppShell'
+import AppShell, { ACCOUNT_SECTION, HOME_SECTION } from './AppShell'
 import Credentials from './Credentials'
 import { useI18n } from './i18n'
 import Groups from './Groups'
@@ -99,10 +99,11 @@ function Workspace({ userName, token, onLogout, credentials }: WorkspaceProps) {
     { id: 'modules', label: t('section.modules') },
   ]
   const menu = [{ id: 'admin', label: t('menu.admin'), items: admin }]
-  const [section, setSection] = useState('users')
+  const [section, setSection] = useState(HOME_SECTION)
   const avatar = useAvatar(api)
   const name = userName ?? t('user.local')
-  const title = section === ACCOUNT_SECTION ? t('settings.profile') : admin.find((s) => s.id === section)?.label
+  const titles: Record<string, string> = { [HOME_SECTION]: t('section.home'), [ACCOUNT_SECTION]: t('settings.profile') }
+  const title = titles[section] ?? admin.find((s) => s.id === section)?.label
 
   return (
     <AppShell
@@ -124,9 +125,9 @@ function Workspace({ userName, token, onLogout, credentials }: WorkspaceProps) {
         <Modules api={api} />
       ) : section === ACCOUNT_SECTION ? (
         <Account userName={name} avatar={avatar} credentials={credentials} />
-      ) : (
+      ) : section === 'users' ? (
         <Users api={api} />
-      )}
+      ) : null}
     </AppShell>
   )
 }
