@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.0
+
+- The "Admin" menu is shown to administrators only: the `necsora-identity:admin` scope, or the
+  `admin` group of `necsora-identity`.
+
 ## 0.10.0
 
 - `deploy/.env` and `frontend/.env.local` are filled in with the Clerk values that you preset in

@@ -2,6 +2,7 @@ import { ClerkProvider, SignIn, useAuth, useClerk, useUser } from '@clerk/react'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 
 import Account from './Account'
+import { useIsAdmin } from './admin'
 import Agents from './Agents'
 import { createApi, tenantId, type TokenSource } from './api/client'
 import AppShell, { ACCOUNT_SECTION, HOME_SECTION } from './AppShell'
@@ -31,7 +32,7 @@ export default function App() {
             <ClerkSession />
           </ClerkProvider>
         ) : (
-          <Workspace token={noToken} />
+          <Workspace token={noToken} isAdmin />
         )}
       </ThemeProvider>
     </LangProvider>
@@ -44,7 +45,7 @@ function ClerkSession() {
   const { signOut } = useClerk()
   const { user } = useUser()
   const token = useCallback(() => getToken({ template: clerkTemplate }), [getToken])
-  const registered = useRegistration(token, Boolean(isSignedIn))
+  const registration = useRegistration(token, Boolean(isSignedIn))
 
   if (!isLoaded) return <main className="shell">…</main>
   if (!isSignedIn) {
@@ -54,9 +55,10 @@ function ClerkSession() {
       </main>
     )
   }
-  if (!registered) return <main className="shell">…</main>
+  if (!registration) return <main className="shell">…</main>
   return (
-    <Workspace
+    <SignedIn
+      userId={registration.userId}
       userName={user?.fullName ?? user?.primaryEmailAddress?.emailAddress ?? ''}
       token={token}
       onLogout={() => void signOut()}
@@ -65,30 +67,44 @@ function ClerkSession() {
   )
 }
 
+// The menu of the administration is for administrators only.
+function SignedIn({ userId, ...props }: Omit<WorkspaceProps, 'isAdmin'> & { userId: string | null }) {
+  const isAdmin = useIsAdmin(props.token, userId)
+  return <Workspace {...props} isAdmin={isAdmin} />
+}
+
 // Whoever signs in becomes a user of necsora-identity (or is linked to the one with their email).
 // The app opens even if this fails, for example when the token carries no verified email.
 function useRegistration(token: TokenSource, signedIn: boolean) {
-  const [done, setDone] = useState(false)
+  const [result, setResult] = useState<{ userId: string | null } | null>(null)
 
   useEffect(() => {
     if (!signedIn) return
     let active = true
     createApi(token)
       .identity.PUT('/v1/tenants/{tenantId}/me', { params: { path: { tenantId } } })
-      .catch(() => undefined)
-      .finally(() => active && setDone(true))
+      .then(({ data }) => data?.id ?? null)
+      .catch(() => null)
+      .then((userId) => active && setResult({ userId }))
     return () => {
       active = false
-      setDone(false)
+      setResult(null)
     }
   }, [token, signedIn])
 
-  return done
+  return result
 }
 
-type WorkspaceProps = { userName?: string; token: TokenSource; onLogout?: () => void; credentials?: ReactNode }
+type WorkspaceProps = {
+  userName?: string
+  token: TokenSource
+  /** Without sign-in everything is open, the administration too. */
+  isAdmin: boolean
+  onLogout?: () => void
+  credentials?: ReactNode
+}
 
-function Workspace({ userName, token, onLogout, credentials }: WorkspaceProps) {
+function Workspace({ userName, token, isAdmin, onLogout, credentials }: WorkspaceProps) {
   const { t } = useI18n()
   const api = useMemo(() => createApi(token), [token])
   const admin = [
@@ -98,7 +114,7 @@ function Workspace({ userName, token, onLogout, credentials }: WorkspaceProps) {
     { id: 'profiles', label: t('section.profiles') },
     { id: 'modules', label: t('section.modules') },
   ]
-  const menu = [{ id: 'admin', label: t('menu.admin'), items: admin }]
+  const menu = isAdmin ? [{ id: 'admin', label: t('menu.admin'), items: admin }] : []
   const [section, setSection] = useState(HOME_SECTION)
   const avatar = useAvatar(api)
   const name = userName ?? t('user.local')
