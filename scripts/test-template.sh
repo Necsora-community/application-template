@@ -106,7 +106,7 @@ for multi in true false; do
   done
   # the component comes with its environment, and the tests of all components run without activating it
   test -x "$app/components/sample-core/.venv/bin/pytest"
-  make -C "$app" test > /dev/null
+  make -C "$app" test > "$WORK/test.log" 2>&1 || { tail -80 "$WORK/test.log"; exit 1; }
   git -C "$app" init -q
   if git -C "$app" status --porcelain -uall | grep -q '\.venv/'; then
     echo "the virtual environments are not ignored by git" >&2
