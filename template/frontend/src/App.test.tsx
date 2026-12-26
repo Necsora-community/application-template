@@ -11,6 +11,10 @@ const groups = [
   { id: 'g2', name: 'users', module: 'necsora-identity', predefined: true },
 ]
 const profiles = [{ id: 'p1', name: 'Staff', validFrom: '2026-01-01', validTo: null, roleIds: [] }]
+const roles = [{ id: 'r1', name: 'Sales', module: null, predefined: false, permissions: [] }]
+const menuItems = [
+  { id: 'm1', parentId: null, description: 'Listino', notes: null, url: '/listino', position: 0, roleIds: [], predefined: false },
+]
 const requests: Request[] = []
 
 beforeEach(() => {
@@ -26,7 +30,11 @@ beforeEach(() => {
         ? users
         : path.endsWith('/profiles')
           ? profiles
-          : []
+          : path.endsWith('/roles')
+            ? roles
+            : path.endsWith('/menu-items')
+              ? menuItems
+              : []
     return Response.json({ items: list, nextCursor: null })
   })
 })
@@ -135,5 +143,43 @@ it('shows the saved photo in the top bar', async () => {
 
   await vi.waitFor(() =>
     expect(screen.getByRole('button', { name: 'Il mio profilo' }).querySelector('img')?.src).toMatch(/^data:image\/png/),
+  )
+})
+
+it('creates a menu item and gives it a role', async () => {
+  render(<App />)
+  // Without sign-in the whole menu is in the top bar
+  expect(await screen.findByRole('link', { name: 'Listino' })).toBeTruthy()
+  open('Menu')
+
+  fireEvent.change(screen.getByLabelText('Descrizione'), { target: { value: 'Ordini' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Aggiungi' }))
+  // The item, its role, and the role given to the item
+  await vi.waitFor(() => expect(requests.filter((r) => r.method !== 'GET' && !r.url.endsWith('/me'))).toHaveLength(3))
+  const [item, role, link] = requests.filter((r) => r.method !== 'GET')
+  expect(await item.json()).toEqual({ description: 'Ordini', url: null, parentId: null })
+  expect(await role.json()).toEqual({ name: 'menu:Ordini' })
+  expect(link.url).toContain('/api/identity/v1/tenants/demo/menu-items/u2/roles/u2')
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Modifica' }))
+  fireEvent.click(await screen.findByRole('checkbox', { name: 'Sales' }))
+  await vi.waitFor(() =>
+    expect(requests.filter((r) => r.method === 'PUT').map((r) => r.url)).toContainEqual(
+      expect.stringContaining('/api/identity/v1/tenants/demo/menu-items/m1/roles/r1'),
+    ),
+  )
+})
+
+it('shows every role on a group and gives it one', async () => {
+  render(<App />)
+  open('Gruppi')
+  expect(await screen.findAllByText('Ruoli: nessuno')).toHaveLength(2)
+  fireEvent.click(screen.getAllByRole('button', { name: 'Ruoli' })[0])
+  fireEvent.click(await screen.findByRole('checkbox', { name: 'Sales' }))
+
+  await vi.waitFor(() =>
+    expect(requests.filter((r) => r.method === 'PUT').map((r) => r.url)).toContainEqual(
+      expect.stringContaining('/api/identity/v1/tenants/demo/roles/r1/assignments/g1'),
+    ),
   )
 })

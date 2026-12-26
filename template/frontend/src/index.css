@@ -542,3 +542,53 @@ button.icon-btn.avatar[aria-current='page'] {
 .profile-photo-actions p {
   margin: 0;
 }
+
+/* Items of the menu of identity: links, titles without a link, and long submenus */
+a.nav-btn,
+span.nav-btn {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 8px;
+  color: var(--muted);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+a.nav-btn:hover {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.app-nav .dropdown {
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+a.dd-item,
+span.dd-item {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 16px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+a.dd-item:hover {
+  background: var(--bg);
+}
+
+span.dd-item.menu-title {
+  color: var(--muted);
+}
+
+/* A form inside an entry of a list: its fields stay within their columns */
+.group-members .fields label {
+  display: grid;
+}
+
+.fields textarea {
+  min-width: 0;
+}

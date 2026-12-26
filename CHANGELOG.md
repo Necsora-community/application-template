@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.14.0
+
+- `necsora-identity` 0.13.0: menus by role and a default admin menu. Existing applications:
+  `copier update`, then `make up`, then install `necsora-identity` again from the modules screen.
+- New "Menu" screen: administrators create, move and delete menu items and choose the roles that see
+  each one. Every new item comes with its role, `menu:<name>`.
+- The groups screen shows the roles of each group, and gives or takes away any role of the tenant. The top bar shows to each user the items of their roles.
+- New "Roles" screen: create and delete roles, give them to users and groups.
+
 ## 0.13.0
 
 - The modules screen no longer shows the note on modules never installed or uninstalled.

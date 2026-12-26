@@ -5,16 +5,35 @@ import { useI18n } from './i18n'
 import { useList } from './useList'
 
 // Groups of the application tenant and their members, kept by necsora-identity.
-export default function Groups({ api }: { api: Api }) {
+export default function Groups({ api, onChange }: { api: Api; onChange: () => void }) {
   const { t } = useI18n()
   const [name, setName] = useState('')
-  const [open, setOpen] = useState<string | null>(null)
+  const [open, setOpen] = useState<{ id: string; panel: 'members' | 'roles' } | null>(null)
   const [saveFailed, setSaveFailed] = useState(false)
+  const loadRoles = useCallback(() => rolesWithHolders(api), [api])
+  const roles = useList(loadRoles)
   const load = useCallback(
     () => unwrap(api.identity.GET('/v1/tenants/{tenantId}/groups', { params: { path: { tenantId } } })),
     [api],
   )
   const groups = useList(load)
+
+  const isOpen = (id: string, panel: 'members' | 'roles') => open?.id === id && open.panel === panel
+  const toggle = (id: string, panel: 'members' | 'roles') => setOpen(isOpen(id, panel) ? null : { id, panel })
+  const rolesOf = (id: string) => roles.items.filter((r) => r.holders.includes(id)).map((r) => r.name)
+
+  async function setRole(groupId: string, roleId: string, given: boolean) {
+    const options = { params: { path: { tenantId, role_id: roleId, subject_id: groupId } } }
+    const route = '/v1/tenants/{tenantId}/roles/{role_id}/assignments/{subject_id}'
+    try {
+      const { response } = given ? await api.identity.PUT(route, options) : await api.identity.DELETE(route, options)
+      setSaveFailed(!response.ok)
+    } catch {
+      setSaveFailed(true)
+    }
+    roles.reload()
+    onChange()
+  }
 
   async function add(event: FormEvent) {
     event.preventDefault()
@@ -43,7 +62,7 @@ export default function Groups({ api }: { api: Api }) {
         </label>
         <button type="submit">{t('form.add')}</button>
       </form>
-      {(groups.failed || saveFailed) && (
+      {(groups.failed || roles.failed || saveFailed) && (
         <p role="alert" className="error">
           {t(saveFailed ? 'error.save' : 'error.load')}
         </p>
@@ -58,16 +77,49 @@ export default function Groups({ api }: { api: Api }) {
                 <span>
                   <strong>{group.name}</strong>
                   <span className="muted">{group.module}</span>
+                  <span className="muted">
+                    {t('groups.roles')}: {rolesOf(group.id).join(', ') || t('groups.noRole')}
+                  </span>
                 </span>
-                <button
-                  className="ghost"
-                  aria-expanded={open === group.id}
-                  onClick={() => setOpen(open === group.id ? null : group.id)}
-                >
-                  {t('groups.members')}
-                </button>
+                <span className="entry-actions">
+                  <button
+                    className="ghost"
+                    aria-expanded={isOpen(group.id, 'members')}
+                    onClick={() => toggle(group.id, 'members')}
+                  >
+                    {t('groups.members')}
+                  </button>
+                  <button
+                    className="ghost"
+                    aria-expanded={isOpen(group.id, 'roles')}
+                    onClick={() => toggle(group.id, 'roles')}
+                  >
+                    {t('groups.roles')}
+                  </button>
+                </span>
               </div>
-              {open === group.id && <Members api={api} groupId={group.id} />}
+              {isOpen(group.id, 'members') && <Members api={api} groupId={group.id} />}
+              {isOpen(group.id, 'roles') && (
+                <div className="group-members">
+                  {roles.items.length === 0 ? (
+                    <p className="muted">{t('list.empty')}</p>
+                  ) : (
+                    <fieldset>
+                      <legend>{t('groups.allRoles')}</legend>
+                      {roles.items.map((role) => (
+                        <label key={role.id}>
+                          <input
+                            type="checkbox"
+                            checked={role.holders.includes(group.id)}
+                            onChange={(e) => void setRole(group.id, role.id, e.target.checked)}
+                          />{' '}
+                          {role.name}
+                        </label>
+                      ))}
+                    </fieldset>
+                  )}
+                </div>
+              )}
             </li>
           ))}
         </ul>
@@ -165,4 +217,29 @@ function Members({ api, groupId }: { api: Api; groupId: string }) {
       </label>
     </div>
   )
+}
+
+/**
+ * All the roles of the tenant, each with who holds it: identity lists the holders of a role, not the
+ * roles of a group.
+ */
+async function rolesWithHolders(api: Api) {
+  const { items } = await unwrap(
+    api.identity.GET('/v1/tenants/{tenantId}/roles', { params: { path: { tenantId }, query: { limit: 200 } } }),
+  )
+  const holdersOf = async (roleId: string) => {
+    const holders: string[] = []
+    let cursor: string | undefined
+    do {
+      const page = await unwrap(
+        api.identity.GET('/v1/tenants/{tenantId}/roles/{role_id}/assignments', {
+          params: { path: { tenantId, role_id: roleId }, query: { limit: 200, cursor } },
+        }),
+      )
+      holders.push(...page.items.map((a) => a.subjectId))
+      cursor = page.nextCursor ?? undefined
+    } while (cursor)
+    return holders
+  }
+  return { items: await Promise.all(items.map(async (role) => ({ ...role, holders: await holdersOf(role.id) }))) }
 }

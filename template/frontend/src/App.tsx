@@ -10,8 +10,11 @@ import Credentials from './Credentials'
 import { useI18n } from './i18n'
 import Groups from './Groups'
 import LangProvider from './LangProvider'
+import Menu from './Menu'
+import { buildMenu, useMenu } from './menu'
 import Modules from './Modules'
 import Profiles from './Profiles'
+import Roles from './Roles'
 import ThemeProvider from './ThemeProvider'
 import { useAvatar } from './useAvatar'
 import Users from './Users'
@@ -68,8 +71,8 @@ function ClerkSession() {
 }
 
 // The menu of the administration is for administrators only.
-function SignedIn({ userId, ...props }: Omit<WorkspaceProps, 'isAdmin'> & { userId: string | null }) {
-  const isAdmin = useIsAdmin(props.token, userId)
+function SignedIn(props: Omit<WorkspaceProps, 'isAdmin'> & { userId: string | null }) {
+  const isAdmin = useIsAdmin(props.token, props.userId)
   return <Workspace {...props} isAdmin={isAdmin} />
 }
 
@@ -96,6 +99,8 @@ function useRegistration(token: TokenSource, signedIn: boolean) {
 }
 
 type WorkspaceProps = {
+  /** Absent without sign-in; null for a user identity does not know. */
+  userId?: string | null
   userName?: string
   token: TokenSource
   /** Without sign-in everything is open, the administration too. */
@@ -104,17 +109,26 @@ type WorkspaceProps = {
   credentials?: ReactNode
 }
 
-function Workspace({ userName, token, isAdmin, onLogout, credentials }: WorkspaceProps) {
+function Workspace({ userId, userName, token, isAdmin, onLogout, credentials }: WorkspaceProps) {
   const { t } = useI18n()
   const api = useMemo(() => createApi(token), [token])
   const admin = [
     { id: 'users', label: t('section.users') },
     { id: 'agents', label: t('section.agents') },
     { id: 'groups', label: t('section.groups') },
+    { id: 'roles', label: t('section.roles') },
     { id: 'profiles', label: t('section.profiles') },
+    { id: 'menu', label: t('section.menu') },
     { id: 'modules', label: t('section.modules') },
   ]
-  const menu = isAdmin ? [{ id: 'admin', label: t('menu.admin'), items: admin }] : []
+  const custom = useMenu(api, userId)
+  // The paths a menu item can use to open a screen of the app
+  const screens: Record<string, string> = { '/': HOME_SECTION, '/account': ACCOUNT_SECTION }
+  if (isAdmin) for (const s of admin) screens[`/admin/${s.id}`] = s.id
+  const administration = isAdmin
+    ? { id: 'admin', label: t('menu.admin'), items: admin.map((s) => ({ key: s.id, label: s.label, section: s.id })) }
+    : null
+  const menu = buildMenu(custom.entries, administration, screens)
   const [section, setSection] = useState(HOME_SECTION)
   const avatar = useAvatar(api)
   const name = userName ?? t('user.local')
@@ -131,8 +145,12 @@ function Workspace({ userName, token, isAdmin, onLogout, credentials }: Workspac
       onSelect={setSection}
       onLogout={onLogout}
     >
-      {section === 'groups' ? (
-        <Groups api={api} />
+      {section === 'menu' ? (
+        <Menu api={api} onChange={custom.reload} />
+      ) : section === 'roles' ? (
+        <Roles api={api} onChange={custom.reload} />
+      ) : section === 'groups' ? (
+        <Groups api={api} onChange={custom.reload} />
       ) : section === 'profiles' ? (
         <Profiles api={api} />
       ) : section === 'agents' ? (

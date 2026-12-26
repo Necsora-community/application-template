@@ -56,9 +56,24 @@ make frontend-dev     # http://localhost:5173 (give it the same GATEWAY_PORT)
 ```
 
 The frontend has, in the "Admin" menu, screens
-for the users, groups, profiles and agents kept by `necsora-identity`, one to install modules, and
+for the users, groups, roles, profiles, agents and menu kept by `necsora-identity`, one to install modules, and
 "My profile" to upload a photo, shown in the top bar next to the notifications (empty for now). After changing an API run
 `make api-types`.
+
+## Menu
+
+In "Admin" > "Menu" an administrator builds the menu of the application: a tree of items, each with a
+description and an optional address. A new item comes with its role, `menu:<description>` (with a number if
+taken): whoever holds it sees the item. "Admin" > "Roles" gives it to users and groups, and "Admin" > "Groups" shows
+and changes the roles of each group; more roles can
+be chosen on the item. Deleting or renaming an item leaves its role as it is. Each user finds in the top bar the items of their roles, and the items
+above them. An item without roles is seen by nobody. The address is an `http(s)` one, which opens in a
+new tab, or a path of the application: `/`, `/account` and `/admin/<screen>` open those screens, any
+other path is a plain link, for pages you add.
+
+Installing `necsora-identity` from the modules screen creates its default `admin` items, seen through
+the role `administrator`. They are the screens of the "Admin" menu, so the top bar does not repeat
+them; items added under `admin` appear there too.
 
 ## Modules
 
@@ -198,4 +213,4 @@ Authentication is always on. Put the Clerk values of the frontend in `frontend/.
 ## Current limits
 
 One server only: no replicas, no managed platforms, no backups. The frontend has no screens for
-roles or group inheritance, and each list shows the first page only.
+the permissions of roles or for group inheritance, and each list shows the first page only.

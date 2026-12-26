@@ -762,6 +762,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tenants/{tenantId}/menu-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the whole menu of a tenant
+         * @description Requires scope `necsora-identity:read`, or being in identity's `admin` group. Every item,
+         *     depth first.
+         */
+        get: operations["listMenuItems"];
+        put?: never;
+        /**
+         * Add an item to the menu
+         * @description Requires scope `necsora-identity:admin`, or being in identity's `admin` group. At most 10
+         *     levels and 1000 items.
+         */
+        post: operations["createMenuItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/menu-items/{menu_item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a menu item
+         * @description Requires scope `necsora-identity:read`, or being in identity's `admin` group.
+         */
+        get: operations["getMenuItem"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a menu item
+         * @description Requires scope `necsora-identity:admin`, or being in identity's `admin` group. An item
+         *     with items under it cannot be deleted, nor can a predefined item.
+         */
+        delete: operations["deleteMenuItem"];
+        options?: never;
+        head?: never;
+        /**
+         * Change or move a menu item
+         * @description Requires scope `necsora-identity:admin`, or being in identity's `admin` group. Only the
+         *     fields sent change. Of a predefined item only `notes` and `position` can change.
+         */
+        patch: operations["updateMenuItem"];
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/menu-items/{menu_item_id}/roles/{role_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Let the holders of a role see a menu item
+         * @description Requires scope `necsora-identity:admin`, or being in identity's `admin` group. Safe to
+         *     repeat. The roles of a predefined item cannot be changed.
+         */
+        put: operations["addMenuItemRole"];
+        post?: never;
+        /**
+         * Take a role away from a menu item
+         * @description Requires scope `necsora-identity:admin`, or being in identity's `admin` group. Safe to
+         *     repeat. The roles of a predefined item cannot be changed.
+         */
+        delete: operations["removeMenuItemRole"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenantId}/subjects/{subject_id}/menu": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the menu a user or an agent sees
+         * @description Requires scope `necsora-identity:read`, or being in identity's `admin` group. The items
+         *     with a role the subject holds today, and the items above them, without their URL unless
+         *     the subject holds one of their roles too. Seeing an item grants no permission.
+         */
+        get: operations["getSubjectMenu"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1058,6 +1162,50 @@ export interface components {
         InheritancePage: {
             items: components["schemas"]["InheritanceOut"][];
             nextCursor?: string | null;
+        };
+        MenuEntry: {
+            id: string;
+            parentId: string | null;
+            description: string;
+            url: string | null;
+            position: number;
+            /** @description False: shown only to reach an item below it */
+            accessible: boolean;
+        };
+        MenuItemCreate: {
+            description: string;
+            /** @description None: a top-level item */
+            parentId?: string | null;
+            notes?: string | null;
+            /** @description A path or an http(s) address */
+            url?: string | null;
+            /** @description Default: after its siblings */
+            position?: number | null;
+        };
+        MenuItemOut: {
+            id: string;
+            parentId: string | null;
+            description: string;
+            notes: string | null;
+            url: string | null;
+            position: number;
+            roleIds: string[];
+            /** @description A default item: only notes and position can change */
+            predefined: boolean;
+        };
+        MenuItemUpdate: {
+            description?: string;
+            position?: number;
+            /** @description `null` moves to the top level */
+            parentId?: string | null;
+            notes?: string | null;
+            url?: string | null;
+        };
+        MenuTree: {
+            items: components["schemas"]["MenuItemOut"][];
+        };
+        SubjectMenu: {
+            items: components["schemas"]["MenuEntry"][];
         };
     };
     responses: {
@@ -2742,6 +2890,243 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    listMenuItems: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Application tenant, chosen by the calling application */
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuTree"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    createMenuItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Application tenant, chosen by the calling application */
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MenuItemCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuItemOut"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    getMenuItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                menu_item_id: string;
+                /** @description Application tenant, chosen by the calling application */
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuItemOut"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    deleteMenuItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                menu_item_id: string;
+                /** @description Application tenant, chosen by the calling application */
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    updateMenuItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                menu_item_id: string;
+                /** @description Application tenant, chosen by the calling application */
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MenuItemUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuItemOut"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    addMenuItemRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                menu_item_id: string;
+                role_id: string;
+                /** @description Application tenant, chosen by the calling application */
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuItemOut"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    removeMenuItemRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                menu_item_id: string;
+                role_id: string;
+                /** @description Application tenant, chosen by the calling application */
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    getSubjectMenu: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subject_id: string;
+                /** @description Application tenant, chosen by the calling application */
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubjectMenu"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };

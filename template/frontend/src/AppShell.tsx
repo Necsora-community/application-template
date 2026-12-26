@@ -3,12 +3,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { appName } from './app'
 import { initials } from './avatar'
 import { LANGUAGES, useI18n } from './i18n'
+import type { MenuGroup, MenuLink } from './menu'
 import { useTheme } from './theme'
-
-export type Section = { id: string; label: string }
-
-/** An entry of the main menu, with its submenu. */
-export type MenuGroup = { id: string; label: string; items: Section[] }
 
 // The page of the signed-in user: reached from the photo and the settings, not from the main menu.
 export const ACCOUNT_SECTION = 'account'
@@ -61,6 +57,49 @@ export default function AppShell({ userName, menu, active, title, photo, onSelec
     setOpen(null)
     onSelect(ACCOUNT_SECTION)
   }
+  // A line of the main menu: a screen of the app, a link, or only the title of what is under it.
+  const entry = (link: MenuLink, className: string) => {
+    const style = link.depth ? { paddingLeft: 16 + link.depth * 14 } : undefined
+    const select = () => setOpen(null)
+    if (link.section) {
+      return (
+        <button
+          key={link.key}
+          className={className}
+          style={style}
+          aria-current={link.section === active ? 'page' : undefined}
+          onClick={() => {
+            select()
+            onSelect(link.section!)
+          }}
+        >
+          {link.label}
+        </button>
+      )
+    }
+    if (link.href) {
+      // Another site opens in its own tab, and learns nothing of this one
+      const external = /^https?:/i.test(link.href)
+      return (
+        <a
+          key={link.key}
+          className={className}
+          style={style}
+          href={link.href}
+          target={external ? '_blank' : undefined}
+          rel={external ? 'noopener noreferrer' : undefined}
+          onClick={select}
+        >
+          {link.label}
+        </a>
+      )
+    }
+    return (
+      <span key={link.key} className={`${className} menu-title`} style={style}>
+        {link.label}
+      </span>
+    )
+  }
   const picture = photo ? <img className="avatar-img" src={photo} alt="" /> : initials(userName)
 
   return (
@@ -77,36 +116,26 @@ export default function AppShell({ userName, menu, active, title, photo, onSelec
           {appName}
         </button>
         <nav aria-label={t('nav.label')} className="app-nav">
-          {menu.map((group) => (
-            <div key={group.id} className="menu-anchor">
-              <button
-                className="nav-btn"
-                aria-expanded={open === group.id}
-                aria-current={group.items.some((s) => s.id === active) ? 'true' : undefined}
-                onClick={() => toggle(group.id)}
-              >
-                {group.label}
-                <span aria-hidden="true">▾</span>
-              </button>
-              {open === group.id && (
-                <div className="dropdown submenu">
-                  {group.items.map((s) => (
-                    <button
-                      key={s.id}
-                      className="dd-item"
-                      aria-current={s.id === active ? 'page' : undefined}
-                      onClick={() => {
-                        setOpen(null)
-                        onSelect(s.id)
-                      }}
-                    >
-                      {s.label}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          ))}
+          {menu.map((group) =>
+            group.link ? (
+              entry(group.link, 'nav-btn')
+            ) : (
+              <div key={group.id} className="menu-anchor">
+                <button
+                  className="nav-btn"
+                  aria-expanded={open === group.id}
+                  aria-current={group.items.some((s) => s.section === active) ? 'true' : undefined}
+                  onClick={() => toggle(group.id)}
+                >
+                  {group.label}
+                  <span aria-hidden="true">▾</span>
+                </button>
+                {open === group.id && (
+                  <div className="dropdown submenu">{group.items.map((link) => entry(link, 'dd-item'))}</div>
+                )}
+              </div>
+            ),
+          )}
         </nav>
 
         <div className="app-actions">
