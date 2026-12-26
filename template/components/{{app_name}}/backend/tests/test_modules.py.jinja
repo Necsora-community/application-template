@@ -5,10 +5,14 @@ from pathlib import Path
 
 import pytest
 import yaml
+from alembic import command
+from alembic.config import Config
 from fastapi.testclient import TestClient
 from necsora_core.testing import LocalIssuer
+from sqlalchemy import text
 
-from module_register import COMPONENT
+from module_register import COMPONENT, SCHEMA
+from module_register.db import MIGRATIONS_DIR, make_engine, run_migrations
 from module_register.main import build_app
 from module_register.settings import Settings
 
@@ -41,10 +45,11 @@ def issuer():
 
 @pytest.fixture
 def client(tmp_path, issuer):
+    db_url = f"sqlite:///{tmp_path / 'test.db'}"
     app = build_app(
         Settings(
             _env_file=None,
-            db_url=f"sqlite:///{tmp_path / 'test.db'}",
+            db_url=db_url,
             auth_mode="oidc",
             oidc_issuer_url="https://issuer.test",
             oidc_audience=COMPONENT,
@@ -52,6 +57,7 @@ def client(tmp_path, issuer):
     )
     issuer.install(app)
     with TestClient(app) as test_client:
+        test_client.db_url = db_url
         yield test_client
 
 
@@ -121,3 +127,35 @@ def test_each_user_has_their_own_photo(client, issuer):
     assert client.get(url, headers=ada).content == png
     assert client.delete(url, headers=ada).status_code == 204
     assert client.get(url, headers=ada).status_code == 404
+
+
+def test_a_photo_records_who_wrote_it(client, issuer):
+    url = "/v1/me/avatar"
+    ada = issuer.headers("ada", customer="customer-a")
+    png = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
+    rows = text("SELECT id_user_avatars, created_by, updated_by FROM user_avatars")
+    engine = make_engine(client.db_url, SCHEMA)
+    for _ in range(2):  # a new photo changes the row, it does not replace it
+        assert client.put(url, content=png, headers=ada).status_code == 204
+        with engine.connect() as connection:
+            assert connection.execute(rows).all() == [(1, "ada", "ada")]
+    engine.dispose()
+
+
+def test_existing_photos_survive_the_new_keys(tmp_path):
+    engine = make_engine(f"sqlite:///{tmp_path / 'old.db'}", SCHEMA)
+    config = Config()
+    config.set_main_option("script_location", str(MIGRATIONS_DIR))
+    with engine.begin() as connection:
+        config.attributes["connection"] = connection
+        command.upgrade(config, "0004")
+        connection.execute(
+            text(
+                "INSERT INTO user_avatars (customer_id, subject, content_type, data, updated_at) "
+                "VALUES ('c', 'ada', 'image/png', x'00', '2026-01-01')"
+            )
+        )
+    run_migrations(engine)
+    with engine.connect() as connection:
+        row = connection.execute(text("SELECT * FROM user_avatars")).mappings().one()
+    assert (row["id_user_avatars"], row["subject"], row["created_by"]) == (1, "ada", "ada")

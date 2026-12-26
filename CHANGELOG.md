@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **Breaking:** the table of the profile photos has the primary key `id_user_avatars` from the
+  sequence `seq_user_avatars`, and records `created_by` and `updated_by`. Migration `0005` rebuilds
+  it and keeps the photos. Existing applications: back up the database, `copier update`, `make up`.
+- `AGENTS.md` of generated applications states the rules for database tables.
+- The component generated from `component-template` and the tables of necsora-core keep their old
+  keys until those are released.
+
 ## 0.14.1
 
 - Frontend: updated dependencies, `jsdom` 31 included.
