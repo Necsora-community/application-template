@@ -2,6 +2,7 @@
 
 ## 0.14.0
 
+- Generated applications include `AGENTS.md` and `CLAUDE.md`: instructions for agents, following the Necsora development standards.
 - `necsora-identity` 0.13.0: menus by role and a default admin menu. Existing applications:
   `copier update`, then `make up`, then install `necsora-identity` again from the modules screen.
 - New "Menu" screen: administrators create, move and delete menu items and choose the roles that see
