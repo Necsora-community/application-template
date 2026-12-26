@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.1
+
+- Frontend: updated dependencies, `jsdom` 31 included.
+
 ## 0.14.0
 
 - Generated applications include `AGENTS.md` and `CLAUDE.md`: instructions for agents, following the Necsora development standards.
