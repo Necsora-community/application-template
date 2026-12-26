@@ -99,6 +99,11 @@ for multi in true false; do
   # check below what happens without the local settings
   rm "$app/deploy/.env" "$app/frontend/.env.local"
   make -C "$app" component validate deploy frontend-install frontend-check
+  # the version of necsora-core on the modules screen is the one the components are built with
+  core=$(sed -nE "s/.*name: 'necsora-core', version: '([^']+)'.*/\1/p" "$app/frontend/src/Modules.tsx")
+  for component in sample clerk-sync; do
+    grep -q "necsora-core@v$core\"" "$app/components/$component/backend/pyproject.toml"
+  done
   # the component comes with its environment, and the tests of all components run without activating it
   test -x "$app/components/sample-core/.venv/bin/pytest"
   make -C "$app" test > /dev/null

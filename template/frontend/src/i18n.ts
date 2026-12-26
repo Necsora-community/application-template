@@ -85,7 +85,7 @@ const it = {
   'modules.uninstall': 'Disinstalla',
   'modules.installed': 'Installato',
   'modules.absent': 'Non installato',
-  'modules.hint': 'Un modulo mai installato funziona comunque. Disinstallarlo lo chiude, ma i dati restano.',
+  'modules.library': 'Libreria inclusa, versione',
 }
 
 export type MessageKey = keyof typeof it
@@ -172,7 +172,7 @@ const en: Record<MessageKey, string> = {
   'modules.uninstall': 'Uninstall',
   'modules.installed': 'Installed',
   'modules.absent': 'Not installed',
-  'modules.hint': 'A module never installed works anyway. Uninstalling closes it, and keeps its data.',
+  'modules.library': 'Built-in library, version',
 }
 
 export const MESSAGES: Record<Lang, Record<MessageKey, string>> = { it, en }

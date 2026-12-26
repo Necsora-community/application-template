@@ -7,6 +7,10 @@ import { useList } from './useList'
 // The modules this application can install in a tenant.
 const AVAILABLE = ['necsora-identity'{% if multi_tenant %}, '{{ component_name }}'{% endif %}]
 
+// The library the components of this application are built with: part of them, so there is nothing
+// to install. Keep the version equal to the one in their pyproject.toml.
+const CORE = { name: 'necsora-core', version: '0.7.0' }
+
 type Installed = { name: string; version: string }
 
 export default function Modules({ api }: { api: Api }) {
@@ -32,13 +36,20 @@ export default function Modules({ api }: { api: Api }) {
 
   return (
     <>
-      <p className="muted">{t('modules.hint')}</p>
       {(failed || saveFailed) && (
         <p role="alert" className="error">
           {t(saveFailed ? 'error.save' : 'error.load')}
         </p>
       )}
       <ul className="list">
+        <li className="entry">
+          <span>
+            <strong>{CORE.name}</strong>
+            <span className="muted">
+              {t('modules.library')} {CORE.version}
+            </span>
+          </span>
+        </li>
         {AVAILABLE.map((name) => {
           const installed = items.find((m) => m.name === name)
           return (

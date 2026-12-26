@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.0
+
+- The modules screen no longer shows the note on modules never installed or uninstalled.
+- It lists `necsora-core`, the library of the components, with its version.
+
 ## 0.12.0
 
 - Profiles have no end date on their screen: it is neither asked nor shown.

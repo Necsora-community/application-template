@@ -88,6 +88,7 @@ it('adds a user to a group', async () => {
 it('installs a module', async () => {
   render(<App />)
   open('Moduli')
+  expect(screen.getByText('necsora-core').parentElement?.textContent).toContain('0.7.0')
   fireEvent.click((await screen.findAllByRole('button', { name: 'Installa' }))[0])
 
   await vi.waitFor(() =>
