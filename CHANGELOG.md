@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.0
+
+- Profiles have no end date on their screen: it is neither asked nor shown.
+
 ## 0.11.0
 
 - The "Admin" menu is shown to administrators only: the `necsora-identity:admin` scope, or the

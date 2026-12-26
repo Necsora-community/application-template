@@ -7,12 +7,11 @@ import { useList } from './useList'
 
 type Profile = components['schemas']['ProfileOut']
 
-// Profiles of the application tenant: sets of roles, valid between two days, given to users and
-// groups. Kept by necsora-identity.
+// Profiles of the application tenant: sets of roles given to users and groups.
+// Kept by necsora-identity.
 export default function Profiles({ api }: { api: Api }) {
   const { t } = useI18n()
   const [name, setName] = useState('')
-  const [validTo, setValidTo] = useState('')
   const [open, setOpen] = useState<string | null>(null)
   const [saveFailed, setSaveFailed] = useState(false)
   const load = useCallback(
@@ -39,13 +38,10 @@ export default function Profiles({ api }: { api: Api }) {
     const saved = await save(() =>
       api.identity.POST('/v1/tenants/{tenantId}/profiles', {
         params: { path: { tenantId } },
-        body: { name: name.trim(), validTo: validTo || null },
+        body: { name: name.trim() },
       }),
     )
-    if (saved) {
-      setName('')
-      setValidTo('')
-    }
+    if (saved) setName('')
   }
 
   return (
@@ -55,10 +51,6 @@ export default function Profiles({ api }: { api: Api }) {
         <label>
           {t('profiles.name')}
           <input required value={name} maxLength={100} onChange={(e) => setName(e.target.value)} />
-        </label>
-        <label>
-          {t('profiles.validTo')}
-          <input type="date" value={validTo} onChange={(e) => setValidTo(e.target.value)} />
         </label>
         <button type="submit">{t('form.add')}</button>
       </form>
@@ -76,9 +68,7 @@ export default function Profiles({ api }: { api: Api }) {
               <div className="group-head">
                 <span>
                   <strong>{profile.name}</strong>
-                  <span className="muted">
-                    {profile.validFrom} – {profile.validTo ?? t('profiles.forever')}
-                  </span>
+                  <span className="muted">{profile.validFrom}</span>
                 </span>
                 <span className="entry-actions">
                   <button
