@@ -1,13 +1,17 @@
 # Changelog
 
-## Unreleased
+## 0.15.0
 
-- **Breaking:** the table of the profile photos has the primary key `id_user_avatars` from the
-  sequence `seq_user_avatars`, and records `created_by` and `updated_by`. Migration `0005` rebuilds
-  it and keeps the photos. Existing applications: back up the database, `copier update`, `make up`.
+- **Breaking:** every table has the primary key `id_<table>` from a sequence, `created_by` and
+  `updated_by`. New migrations in `module_register` (`0005`, `0006`) and `clerk-sync` (`0002`)
+  rebuild the existing tables and keep their rows.
+- The components use necsora-core 0.8.0.
+- The application's component is generated from `component-template` 0.8.0.
 - `AGENTS.md` of generated applications states the rules for database tables.
-- The component generated from `component-template` and the tables of necsora-core keep their old
-  keys until those are released.
+
+Existing applications: back up the database, `copier update`, then `make up`. The application's
+own component is not updated by this: update it from `component-template` (`copier update` in
+its folder). `necsora-identity` is a published component and is unchanged.
 
 ## 0.14.1
 
