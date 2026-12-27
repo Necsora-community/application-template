@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.16.0
+
+- **Breaking (database):** `necsora-identity` 0.15.0 (from 0.13.0). Every table has the primary key
+  `id_<table>` from a sequence, `created_by` and `updated_by`, and the fields with a finite set of
+  values reference domain tables. Its API does not change.
+
+Existing applications: back up the database and stop the application, `copier update`, then
+`make up`. The migrations of `necsora-identity` run at startup.
+
 ## 0.15.0
 
 - **Breaking:** every table has the primary key `id_<table>` from a sequence, `created_by` and
