@@ -60,7 +60,15 @@ for the users, groups, roles, profiles, agents and menu kept by `necsora-identit
 "My profile" to upload a photo, shown in the top bar next to the notifications (empty for now). After changing an API run
 `make api-types`.
 
-## Menu
+{% if anagrafica %}## Anagrafica
+
+The "Anagrafica" menu (administrators) is a screen to try `necsora-anagrafica`: people and companies
+of the tenant, with addresses, contacts and their history; deletion, restoration and erasure. What
+the component refuses is shown as it answers. Its API is at http://localhost:8000/anagrafica/docs.
+With sign-in, users need the scopes `necsora-anagrafica:read` and `:write` (`:admin` to erase): the
+administrator gets them from `make admin`.
+
+{% endif %}## Menu
 
 In "Admin" > "Menu" an administrator builds the menu of the application: a tree of items, each with a
 description and an optional address. A new item comes with its role, `menu:<description>` (with a number if

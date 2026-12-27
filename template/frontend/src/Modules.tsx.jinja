@@ -5,7 +5,7 @@ import { useI18n } from './i18n'
 import { useList } from './useList'
 
 // The modules this application can install in a tenant.
-const AVAILABLE = ['necsora-identity'{% if multi_tenant %}, '{{ component_name }}'{% endif %}]
+const AVAILABLE = ['necsora-identity'{% if multi_tenant %}, '{{ component_name }}'{% endif %}{% if anagrafica %}, 'necsora-anagrafica'{% endif %}]
 
 // The library the components of this application are built with: part of them, so there is nothing
 // to install. Keep the version equal to the one in their pyproject.toml.

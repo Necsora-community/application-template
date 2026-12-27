@@ -1,0 +1,1681 @@
+openapi: 3.1.0
+info:
+  title: necsora-anagrafica
+  version: 0.1.1
+  description: Registry of natural and legal persons with their addresses, phone numbers and emails, kept
+    with history
+  license:
+    name: AGPL-3.0-only
+    identifier: AGPL-3.0-only
+servers:
+- url: /
+security:
+- bearer: []
+tags:
+- name: parties
+  description: Natural persons and legal entities, with addresses and contacts
+- name: reference
+  description: Countries and Italian municipalities
+- name: parties
+  description: Natural persons and legal entities, with addresses and contacts
+- name: reference
+  description: Countries and Italian municipalities
+- name: parties
+  description: Natural persons and legal entities, with addresses and contacts
+- name: reference
+  description: Countries and Italian municipalities
+- name: installation
+  description: Installing and uninstalling the component in an application tenant
+- name: usage
+  description: The caller's own usage, hour by hour, and the log of its calls
+paths:
+  /v1/tenants/{tenantId}/installation:
+    get:
+      tags:
+      - installation
+      summary: Get the installation state
+      description: Requires scope `necsora-anagrafica:read`.
+      operationId: getInstallation
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$
+          description: Application tenant, chosen by the calling application
+          title: Tenantid
+        description: Application tenant, chosen by the calling application
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    put:
+      tags:
+      - installation
+      summary: Install or upgrade the module
+      description: Requires scope `necsora-anagrafica:write`.
+      operationId: installModule
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$
+          description: Application tenant, chosen by the calling application
+          title: Tenantid
+        description: Application tenant, chosen by the calling application
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                installed:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                    - name
+                    - version
+                    properties:
+                      name:
+                        type: string
+                        maxLength: 64
+                      version:
+                        type: string
+                        maxLength: 64
+                        pattern: ^\d+\.\d+\.\d+([-+][0-9A-Za-z.+-]+)?$
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags:
+      - installation
+      summary: Uninstall the module
+      description: Requires scope `necsora-anagrafica:write`.
+      operationId: uninstallModule
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$
+          description: Application tenant, chosen by the calling application
+          title: Tenantid
+        description: Application tenant, chosen by the calling application
+      - name: purge
+        in: query
+        required: false
+        description: Also delete the tenant's data
+        schema:
+          type: boolean
+          default: false
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /v1/usage:
+    get:
+      operationId: getUsage
+      summary: Get your usage, hour by hour
+      tags:
+      - usage
+      description: 'Requires scope `necsora-anagrafica:read`. Only the caller''s customer tenant is visible.
+        An account-level operation: it is not under a tenant.
+
+        '
+      x-necsora-account-level: true
+      x-necsora-read-only: true
+      parameters:
+      - name: tenantId
+        in: query
+        required: false
+        description: Only this application tenant
+        schema:
+          type: string
+          maxLength: 64
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+      responses:
+        '200':
+          description: Calls per hour, operation and application tenant
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /v1/calls:
+    get:
+      operationId: listCalls
+      summary: List the calls made to this component, newest first
+      tags:
+      - usage
+      description: 'Requires scope `necsora-anagrafica:read`. Only the calls of the caller''s customer
+        tenant are visible: who made each one (the user and, for an agent, its token), when, which operation
+        and path, the status and how long it took. Never the content. Pass the returned `nextCursor` as
+        `cursor` for the next page. An account-level operation.
+
+        '
+      x-necsora-account-level: true
+      x-necsora-read-only: true
+      parameters:
+      - name: tenantId
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 64
+      - name: operation
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 200
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 100
+          maximum: 599
+      - name: errorsOnly
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+      - name: from
+        in: query
+        required: false
+        description: Defaults to the last 24 hours
+        schema:
+          type: string
+          format: date-time
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 26
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 50
+      responses:
+        '200':
+          description: A page of calls
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /v1/tenants/{tenantId}/parties:
+    post:
+      tags:
+      - parties
+      summary: Register a natural person or a legal entity
+      operationId: createParty
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$
+          description: Application tenant, chosen by the calling application
+          title: Tenantid
+        description: Application tenant, chosen by the calling application
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PartyCreate'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PartyOut'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    get:
+      tags:
+      - parties
+      summary: Search the registry
+      description: q looks into the name, the tax code and the VAT number.
+      operationId: listParties
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$
+          description: Application tenant, chosen by the calling application
+          title: Tenantid
+        description: Application tenant, chosen by the calling application
+      - name: q
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 100
+            pattern: ^[^\x00-\x08\x0b\x0c\x0e-\x1f]*[^\s\x00-\x1f][^\x00-\x08\x0b\x0c\x0e-\x1f]*$
+          - type: 'null'
+          title: Q
+      - name: type
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/PartyType'
+          - type: 'null'
+          title: Type
+      - name: includeDeleted
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Includedeleted
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^[0-9A-Z]{26}$
+          - type: 'null'
+          title: Cursor
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PartyPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /v1/tenants/{tenantId}/parties/{party_id}:
+    get:
+      tags:
+      - parties
+      summary: Get a party with the addresses and contacts that apply today
+      operationId: getParty
+      parameters:
+      - name: party_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Party Id
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$
+          description: Application tenant, chosen by the calling application
+          title: Tenantid
+        description: Application tenant, chosen by the calling application
+      - name: includeDeleted
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Includedeleted
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PartyOut'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    put:
+      tags:
+      - parties
+      summary: Change the data of a party
+      description: Replaces the personal or company data. The type does not change; addresses and contacts
+        have their own operations.
+      operationId: updateParty
+      parameters:
+      - name: party_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Party Id
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$
+          description: Application tenant, chosen by the calling application
+          title: Tenantid
+        description: Application tenant, chosen by the calling application
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PartyData'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PartyOut'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags:
+      - parties
+      summary: Delete a party, keeping its history
+      operationId: deleteParty
+      parameters:
+      - name: party_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Party Id
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$
+          description: Application tenant, chosen by the calling application
+          title: Tenantid
+        description: Application tenant, chosen by the calling application
+      responses:
+        '204':
+          description: Successful Response
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /v1/tenants/{tenantId}/parties/{party_id}/restoration:
+    post:
+      tags:
+      - parties
+      summary: Restore a deleted party
+      operationId: restoreParty
+      parameters:
+      - name: party_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Party Id
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$
+          description: Application tenant, chosen by the calling application
+          title: Tenantid
+        description: Application tenant, chosen by the calling application
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PartyOut'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /v1/tenants/{tenantId}/parties/{party_id}/erasure:
+    post:
+      tags:
+      - parties
+      summary: Erase a party and its whole history, for good
+      description: For requests of erasure of personal data. It cannot be undone and needs the admin scope.
+      operationId: eraseParty
+      parameters:
+      - name: party_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Party Id
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$
+          description: Application tenant, chosen by the calling application
+          title: Tenantid
+        description: Application tenant, chosen by the calling application
+      responses:
+        '204':
+          description: Successful Response
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /v1/tenants/{tenantId}/parties/{party_id}/addresses:
+    get:
+      tags:
+      - parties
+      summary: The addresses of a party; history=true for every version
+      operationId: listAddresses
+      parameters:
+      - name: party_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Party Id
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$
+          description: Application tenant, chosen by the calling application
+          title: Tenantid
+        description: Application tenant, chosen by the calling application
+      - name: history
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: History
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AddressList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    post:
+      tags:
+      - parties
+      summary: Add an address
+      operationId: addAddress
+      parameters:
+      - name: party_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Party Id
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$
+          description: Application tenant, chosen by the calling application
+          title: Tenantid
+        description: Application tenant, chosen by the calling application
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddressIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AddressOut'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /v1/tenants/{tenantId}/parties/{party_id}/addresses/{address_id}:
+    put:
+      tags:
+      - parties
+      summary: Change an address, keeping the previous version
+      description: The current version ends on validFrom of the new one, which gets a new id.
+      operationId: changeAddress
+      parameters:
+      - name: party_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Party Id
+      - name: address_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Address Id
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$
+          description: Application tenant, chosen by the calling application
+          title: Tenantid
+        description: Application tenant, chosen by the calling application
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddressIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AddressOut'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags:
+      - parties
+      summary: End an address; it stays in the history
+      operationId: endAddress
+      parameters:
+      - name: party_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Party Id
+      - name: address_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Address Id
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$
+          description: Application tenant, chosen by the calling application
+          title: Tenantid
+        description: Application tenant, chosen by the calling application
+      responses:
+        '204':
+          description: Successful Response
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /v1/tenants/{tenantId}/parties/{party_id}/contacts:
+    get:
+      tags:
+      - parties
+      summary: The phone numbers and emails of a party; history=true for every version
+      operationId: listContacts
+      parameters:
+      - name: party_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Party Id
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$
+          description: Application tenant, chosen by the calling application
+          title: Tenantid
+        description: Application tenant, chosen by the calling application
+      - name: history
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: History
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    post:
+      tags:
+      - parties
+      summary: Add a phone number or an email
+      operationId: addContact
+      parameters:
+      - name: party_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Party Id
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$
+          description: Application tenant, chosen by the calling application
+          title: Tenantid
+        description: Application tenant, chosen by the calling application
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactOut'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /v1/tenants/{tenantId}/parties/{party_id}/contacts/{contact_id}:
+    put:
+      tags:
+      - parties
+      summary: Change a phone number or an email, keeping the previous version
+      operationId: changeContact
+      parameters:
+      - name: party_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Party Id
+      - name: contact_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Contact Id
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$
+          description: Application tenant, chosen by the calling application
+          title: Tenantid
+        description: Application tenant, chosen by the calling application
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactOut'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags:
+      - parties
+      summary: End a phone number or an email; it stays in the history
+      operationId: endContact
+      parameters:
+      - name: party_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Party Id
+      - name: contact_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Contact Id
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$
+          description: Application tenant, chosen by the calling application
+          title: Tenantid
+        description: Application tenant, chosen by the calling application
+      responses:
+        '204':
+          description: Successful Response
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /v1/countries:
+    get:
+      tags:
+      - reference
+      summary: List the countries an address can be in
+      operationId: listCountries
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CountryList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+      x-necsora-account-level: true
+  /v1/municipalities:
+    get:
+      tags:
+      - reference
+      summary: Search Italian municipalities by name or postal code
+      description: Returns the municipalities whose name starts with q, or which have the postal code.
+        The code of a municipality goes in the municipalityCode of an address.
+      operationId: searchMunicipalities
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 100
+            pattern: ^[^\x00-\x08\x0b\x0c\x0e-\x1f]*[^\s\x00-\x1f][^\x00-\x08\x0b\x0c\x0e-\x1f]*$
+          - type: 'null'
+          title: Q
+      - name: postalCode
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^[0-9]{5}$
+          - type: 'null'
+          title: Postalcode
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 20
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MunicipalityList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+      x-necsora-account-level: true
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: OIDC access token
+  schemas:
+    Problem:
+      type: object
+      description: Problem Details (RFC 9457)
+      required:
+      - type
+      - title
+      - status
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        correlationId:
+          type: string
+      additionalProperties: true
+    AddressIn:
+      properties:
+        street:
+          type: string
+          maxLength: 200
+          minLength: 1
+          pattern: ^[^\x00-\x08\x0b\x0c\x0e-\x1f]*[^\s\x00-\x1f][^\x00-\x08\x0b\x0c\x0e-\x1f]*$
+          title: Street
+        streetNumber:
+          type: string
+          maxLength: 20
+          minLength: 1
+          pattern: ^[^\x00-\x08\x0b\x0c\x0e-\x1f]*[^\s\x00-\x1f][^\x00-\x08\x0b\x0c\x0e-\x1f]*$
+          title: Streetnumber
+        countryCode:
+          type: string
+          pattern: ^[A-Z]{2}$
+          title: Countrycode
+          default: IT
+        municipalityCode:
+          anyOf:
+          - type: string
+            pattern: ^[0-9]{6}$
+          - type: 'null'
+          title: Municipalitycode
+          description: ISTAT code; required in Italy
+        city:
+          anyOf:
+          - type: string
+            maxLength: 120
+            minLength: 1
+            pattern: ^[^\x00-\x08\x0b\x0c\x0e-\x1f]*[^\s\x00-\x1f][^\x00-\x08\x0b\x0c\x0e-\x1f]*$
+          - type: 'null'
+          title: City
+          description: Required outside Italy
+        postalCode:
+          type: string
+          maxLength: 20
+          minLength: 1
+          pattern: ^[^\x00-\x08\x0b\x0c\x0e-\x1f]*[^\s\x00-\x1f][^\x00-\x08\x0b\x0c\x0e-\x1f]*$
+          title: Postalcode
+        notes:
+          anyOf:
+          - type: string
+            maxLength: 2000
+            minLength: 0
+            pattern: ^[^\x00-\x08\x0b\x0c\x0e-\x1f]*$
+          - type: 'null'
+          title: Notes
+        validFrom:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Validfrom
+          description: Today if not given
+      type: object
+      required:
+      - street
+      - streetNumber
+      - postalCode
+      title: AddressIn
+    AddressList:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/AddressOut'
+          type: array
+          title: Items
+      type: object
+      required:
+      - items
+      title: AddressList
+    AddressOut:
+      properties:
+        id:
+          type: string
+          title: Id
+        street:
+          type: string
+          title: Street
+        streetNumber:
+          type: string
+          title: Streetnumber
+        countryCode:
+          type: string
+          title: Countrycode
+        municipalityCode:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Municipalitycode
+        city:
+          type: string
+          title: City
+        province:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Province
+        postalCode:
+          type: string
+          title: Postalcode
+        notes:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Notes
+        validFrom:
+          type: string
+          format: date
+          title: Validfrom
+        validTo:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Validto
+          description: First day it no longer applies
+      type: object
+      required:
+      - id
+      - street
+      - streetNumber
+      - countryCode
+      - municipalityCode
+      - city
+      - postalCode
+      - notes
+      - validFrom
+      - validTo
+      title: AddressOut
+    ContactIn:
+      properties:
+        type:
+          type: string
+          enum:
+          - phone
+          - email
+          title: Type
+        value:
+          type: string
+          maxLength: 254
+          minLength: 1
+          pattern: ^[^\x00-\x08\x0b\x0c\x0e-\x1f]*[^\s\x00-\x1f][^\x00-\x08\x0b\x0c\x0e-\x1f]*$
+          title: Value
+        validFrom:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Validfrom
+          description: Today if not given
+      type: object
+      required:
+      - type
+      - value
+      title: ContactIn
+    ContactList:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/ContactOut'
+          type: array
+          title: Items
+      type: object
+      required:
+      - items
+      title: ContactList
+    ContactOut:
+      properties:
+        id:
+          type: string
+          title: Id
+        type:
+          type: string
+          title: Type
+        value:
+          type: string
+          title: Value
+        validFrom:
+          type: string
+          format: date
+          title: Validfrom
+        validTo:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Validto
+          description: First day it no longer applies
+      type: object
+      required:
+      - id
+      - type
+      - value
+      - validFrom
+      - validTo
+      title: ContactOut
+    Country:
+      properties:
+        code:
+          type: string
+          title: Code
+        descriptionIt:
+          type: string
+          title: Descriptionit
+        descriptionEn:
+          type: string
+          title: Descriptionen
+      type: object
+      required:
+      - code
+      - descriptionIt
+      - descriptionEn
+      title: Country
+    CountryList:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/Country'
+          type: array
+          title: Items
+      type: object
+      required:
+      - items
+      title: CountryList
+    Municipality:
+      properties:
+        code:
+          type: string
+          title: Code
+        name:
+          type: string
+          title: Name
+        province:
+          type: string
+          title: Province
+        region:
+          type: string
+          title: Region
+        cadastralCode:
+          type: string
+          title: Cadastralcode
+        postalCodes:
+          items:
+            type: string
+          type: array
+          title: Postalcodes
+      type: object
+      required:
+      - code
+      - name
+      - province
+      - region
+      - cadastralCode
+      - postalCodes
+      title: Municipality
+    MunicipalityList:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/Municipality'
+          type: array
+          title: Items
+      type: object
+      required:
+      - items
+      title: MunicipalityList
+    PartyCreate:
+      properties:
+        firstName:
+          anyOf:
+          - type: string
+            maxLength: 100
+            minLength: 1
+            pattern: ^[^\x00-\x08\x0b\x0c\x0e-\x1f]*[^\s\x00-\x1f][^\x00-\x08\x0b\x0c\x0e-\x1f]*$
+          - type: 'null'
+          title: Firstname
+        lastName:
+          anyOf:
+          - type: string
+            maxLength: 100
+            minLength: 1
+            pattern: ^[^\x00-\x08\x0b\x0c\x0e-\x1f]*[^\s\x00-\x1f][^\x00-\x08\x0b\x0c\x0e-\x1f]*$
+          - type: 'null'
+          title: Lastname
+        birthDate:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Birthdate
+        companyName:
+          anyOf:
+          - type: string
+            maxLength: 250
+            minLength: 1
+            pattern: ^[^\x00-\x08\x0b\x0c\x0e-\x1f]*[^\s\x00-\x1f][^\x00-\x08\x0b\x0c\x0e-\x1f]*$
+          - type: 'null'
+          title: Companyname
+        taxCode:
+          anyOf:
+          - type: string
+            maxLength: 32
+            minLength: 5
+            pattern: ^[^\x00-\x08\x0b\x0c\x0e-\x1f]*[^\s\x00-\x1f][^\x00-\x08\x0b\x0c\x0e-\x1f]*$
+          - type: 'null'
+          title: Taxcode
+        vatNumber:
+          anyOf:
+          - type: string
+            maxLength: 22
+            minLength: 5
+            pattern: ^[^\x00-\x08\x0b\x0c\x0e-\x1f]*[^\s\x00-\x1f][^\x00-\x08\x0b\x0c\x0e-\x1f]*$
+          - type: 'null'
+          title: Vatnumber
+        type:
+          $ref: '#/components/schemas/PartyType'
+        addresses:
+          items:
+            $ref: '#/components/schemas/AddressIn'
+          type: array
+          maxItems: 20
+          minItems: 1
+          title: Addresses
+        contacts:
+          items:
+            $ref: '#/components/schemas/ContactIn'
+          type: array
+          maxItems: 20
+          minItems: 1
+          title: Contacts
+      type: object
+      required:
+      - type
+      - addresses
+      - contacts
+      title: PartyCreate
+    PartyData:
+      properties:
+        firstName:
+          anyOf:
+          - type: string
+            maxLength: 100
+            minLength: 1
+            pattern: ^[^\x00-\x08\x0b\x0c\x0e-\x1f]*[^\s\x00-\x1f][^\x00-\x08\x0b\x0c\x0e-\x1f]*$
+          - type: 'null'
+          title: Firstname
+        lastName:
+          anyOf:
+          - type: string
+            maxLength: 100
+            minLength: 1
+            pattern: ^[^\x00-\x08\x0b\x0c\x0e-\x1f]*[^\s\x00-\x1f][^\x00-\x08\x0b\x0c\x0e-\x1f]*$
+          - type: 'null'
+          title: Lastname
+        birthDate:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Birthdate
+        companyName:
+          anyOf:
+          - type: string
+            maxLength: 250
+            minLength: 1
+            pattern: ^[^\x00-\x08\x0b\x0c\x0e-\x1f]*[^\s\x00-\x1f][^\x00-\x08\x0b\x0c\x0e-\x1f]*$
+          - type: 'null'
+          title: Companyname
+        taxCode:
+          anyOf:
+          - type: string
+            maxLength: 32
+            minLength: 5
+            pattern: ^[^\x00-\x08\x0b\x0c\x0e-\x1f]*[^\s\x00-\x1f][^\x00-\x08\x0b\x0c\x0e-\x1f]*$
+          - type: 'null'
+          title: Taxcode
+        vatNumber:
+          anyOf:
+          - type: string
+            maxLength: 22
+            minLength: 5
+            pattern: ^[^\x00-\x08\x0b\x0c\x0e-\x1f]*[^\s\x00-\x1f][^\x00-\x08\x0b\x0c\x0e-\x1f]*$
+          - type: 'null'
+          title: Vatnumber
+      type: object
+      title: PartyData
+    PartyOut:
+      properties:
+        firstName:
+          anyOf:
+          - type: string
+            maxLength: 100
+            minLength: 1
+            pattern: ^[^\x00-\x08\x0b\x0c\x0e-\x1f]*[^\s\x00-\x1f][^\x00-\x08\x0b\x0c\x0e-\x1f]*$
+          - type: 'null'
+          title: Firstname
+        lastName:
+          anyOf:
+          - type: string
+            maxLength: 100
+            minLength: 1
+            pattern: ^[^\x00-\x08\x0b\x0c\x0e-\x1f]*[^\s\x00-\x1f][^\x00-\x08\x0b\x0c\x0e-\x1f]*$
+          - type: 'null'
+          title: Lastname
+        birthDate:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Birthdate
+        companyName:
+          anyOf:
+          - type: string
+            maxLength: 250
+            minLength: 1
+            pattern: ^[^\x00-\x08\x0b\x0c\x0e-\x1f]*[^\s\x00-\x1f][^\x00-\x08\x0b\x0c\x0e-\x1f]*$
+          - type: 'null'
+          title: Companyname
+        taxCode:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Taxcode
+        vatNumber:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Vatnumber
+        id:
+          type: string
+          title: Id
+        type:
+          type: string
+          title: Type
+        displayName:
+          type: string
+          title: Displayname
+        createdAt:
+          type: string
+          format: date-time
+          title: Createdat
+        deletedAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Deletedat
+        addresses:
+          items:
+            $ref: '#/components/schemas/AddressOut'
+          type: array
+          title: Addresses
+        contacts:
+          items:
+            $ref: '#/components/schemas/ContactOut'
+          type: array
+          title: Contacts
+      type: object
+      required:
+      - id
+      - type
+      - displayName
+      - createdAt
+      - deletedAt
+      - addresses
+      - contacts
+      title: PartyOut
+    PartyPage:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/PartySummary'
+          type: array
+          title: Items
+        nextCursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Nextcursor
+      type: object
+      required:
+      - items
+      title: PartyPage
+    PartySummary:
+      properties:
+        firstName:
+          anyOf:
+          - type: string
+            maxLength: 100
+            minLength: 1
+            pattern: ^[^\x00-\x08\x0b\x0c\x0e-\x1f]*[^\s\x00-\x1f][^\x00-\x08\x0b\x0c\x0e-\x1f]*$
+          - type: 'null'
+          title: Firstname
+        lastName:
+          anyOf:
+          - type: string
+            maxLength: 100
+            minLength: 1
+            pattern: ^[^\x00-\x08\x0b\x0c\x0e-\x1f]*[^\s\x00-\x1f][^\x00-\x08\x0b\x0c\x0e-\x1f]*$
+          - type: 'null'
+          title: Lastname
+        birthDate:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Birthdate
+        companyName:
+          anyOf:
+          - type: string
+            maxLength: 250
+            minLength: 1
+            pattern: ^[^\x00-\x08\x0b\x0c\x0e-\x1f]*[^\s\x00-\x1f][^\x00-\x08\x0b\x0c\x0e-\x1f]*$
+          - type: 'null'
+          title: Companyname
+        taxCode:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Taxcode
+        vatNumber:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Vatnumber
+        id:
+          type: string
+          title: Id
+        type:
+          type: string
+          title: Type
+        displayName:
+          type: string
+          title: Displayname
+        createdAt:
+          type: string
+          format: date-time
+          title: Createdat
+        deletedAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Deletedat
+      type: object
+      required:
+      - id
+      - type
+      - displayName
+      - createdAt
+      - deletedAt
+      title: PartySummary
+    PartyType:
+      type: string
+      enum:
+      - natural_person
+      - legal_entity
+      title: PartyType
+  responses:
+    BadRequest:
+      description: Malformed request body
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unauthorized:
+      description: Missing, invalid or expired token
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: Missing scope or tenant
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: Resource not found
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: Conflict
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    ValidationError:
+      description: Invalid request
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'

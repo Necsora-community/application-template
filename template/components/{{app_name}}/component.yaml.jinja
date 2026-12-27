@@ -28,7 +28,7 @@ config:
     default: true
   - name: {{ snake | upper }}_MODULE_URLS
     description: Modules that can be installed, as name=url pairs separated by commas
-    default: necsora-identity=http://necsora-identity:8080,{{ component_name }}=http://{{ component_name }}:8080
+    default: necsora-identity=http://necsora-identity:8080,{{ component_name }}=http://{{ component_name }}:8080{% if anagrafica %},necsora-anagrafica=http://necsora-anagrafica:8080{% endif %}
 
 security:
   auth: oidc

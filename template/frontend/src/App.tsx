@@ -3,7 +3,9 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 
 import Account from './Account'
 import { useIsAdmin } from './admin'
+import Anagrafica from './Anagrafica'
 import Agents from './Agents'
+import { hasAnagrafica } from './app'
 import { createApi, tenantId, type TokenSource } from './api/client'
 import AppShell, { ACCOUNT_SECTION, HOME_SECTION } from './AppShell'
 import Credentials from './Credentials'
@@ -128,11 +130,15 @@ function Workspace({ userId, userName, token, isAdmin, onLogout, credentials }: 
   const administration = isAdmin
     ? { id: 'admin', label: t('menu.admin'), items: admin.map((s) => ({ key: s.id, label: s.label, section: s.id })) }
     : null
-  const menu = buildMenu(custom.entries, administration, screens)
+  const registry = { key: 'anagrafica', label: t('section.anagrafica'), section: 'anagrafica' }
+  const menu = [
+    ...(hasAnagrafica && isAdmin ? [{ id: registry.key, label: registry.label, items: [], link: registry }] : []),
+    ...buildMenu(custom.entries, administration, screens),
+  ]
   const [section, setSection] = useState(HOME_SECTION)
   const avatar = useAvatar(api)
   const name = userName ?? t('user.local')
-  const titles: Record<string, string> = { [HOME_SECTION]: t('section.home'), [ACCOUNT_SECTION]: t('settings.profile') }
+  const titles: Record<string, string> = { [HOME_SECTION]: t('section.home'), [ACCOUNT_SECTION]: t('settings.profile'), anagrafica: t('section.anagrafica') }
   const title = titles[section] ?? admin.find((s) => s.id === section)?.label
 
   return (
@@ -159,6 +165,8 @@ function Workspace({ userId, userName, token, isAdmin, onLogout, credentials }: 
         <Modules api={api} />
       ) : section === ACCOUNT_SECTION ? (
         <Account userName={name} avatar={avatar} credentials={credentials} />
+      ) : section === 'anagrafica' ? (
+        <Anagrafica api={api} />
       ) : section === 'users' ? (
         <Users api={api} />
       ) : null}

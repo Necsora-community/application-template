@@ -1,0 +1,73 @@
+apiVersion: necsora.com/v0
+kind: Component
+metadata:
+  name: necsora-anagrafica
+  version: 0.1.1
+  description: "Registry of natural and legal persons with their addresses, phone numbers and emails, kept with history"
+  license: AGPL-3.0-only
+  repository: https://github.com/Necsora-community/necsora-anagrafica
+  tags: [registry, persons, companies, addresses, contacts]
+  maturity: experimental
+
+runtime:
+  image: ghcr.io/necsora-community/necsora-anagrafica:0.1.1
+  port: 8080
+
+provides:
+  api:
+    openapi: ./api/openapi.yaml
+    basePath: /v1
+  events:
+    - type: com.necsora.necsora-anagrafica.party.created
+      schema: ./events/party.created.json
+      description: "A party was registered"
+    - type: com.necsora.necsora-anagrafica.party.updated
+      schema: ./events/party.updated.json
+      description: "The data, addresses or contacts of a party changed"
+    - type: com.necsora.necsora-anagrafica.party.deleted
+      schema: ./events/party.deleted.json
+      description: "A party was deleted; its history is kept"
+    - type: com.necsora.necsora-anagrafica.party.restored
+      schema: ./events/party.restored.json
+      description: "A deleted party was restored"
+    - type: com.necsora.necsora-anagrafica.party.erased
+      schema: ./events/party.erased.json
+      description: "A party and its history were erased for good"
+  mcp:
+    enabled: true
+    path: /mcp
+
+requires:
+  resources:
+    - name: db
+      type: postgres
+    - name: bus
+      type: broker
+
+config:
+  - name: NECSORA_ANAGRAFICA_MIGRATE_ON_START
+    description: Apply database migrations when the service starts
+    default: true
+
+security:
+  auth: oidc
+  scopes:
+    - necsora-anagrafica:read
+    - necsora-anagrafica:write
+    - necsora-anagrafica:admin
+  tenancy: multi
+
+agent:
+  summary: >
+    Registry of natural persons and legal entities of each application tenant, with their
+    postal addresses, phone numbers and emails. createParty needs at least one address and one
+    contact. For an Italian address first find the municipality with searchMunicipalities and
+    pass its code and one of its postal codes. changeAddress and changeContact keep the previous
+    version (list it with history=true); endAddress and endContact close one. deleteParty hides
+    a party and keeps its history; eraseParty removes it for good and needs the admin scope, so
+    use it only when a person asks for their data to be erased. Every call names the application
+    tenant in the path. It does not sign anyone in, manage users or send messages.
+  examples:
+    - "Register the company Fit Point S.r.l. with its address in Dolo and its phone number"
+    - "What is the current email of Mario Rossi?"
+    - "Mario Rossi moved: change the address, keeping the old one in the history"

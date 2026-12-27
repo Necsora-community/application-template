@@ -1,5 +1,6 @@
 import createClient, { type Middleware } from 'openapi-fetch'
 
+import type { paths as Anagrafica } from './anagrafica'
 import type { paths as Core } from './core'
 import type { components, paths as Identity } from './identity'
 import type { paths as Register } from './modules'
@@ -36,10 +37,12 @@ export function createApi(token: TokenSource) {
   const core = createClient<Core>(options('/app'))
   const identity = createClient<Identity>(options('/identity'))
   const register = createClient<Register>(options('/modules'))
+  const anagrafica = createClient<Anagrafica>(options('/anagrafica'))
+  anagrafica.use(auth)
   register.use(auth)
   core.use(auth)
   identity.use(auth)
-  return { core, identity, register }
+  return { anagrafica, core, identity, register }
 }
 
 export type Api = ReturnType<typeof createApi>

@@ -592,3 +592,20 @@ span.dd-item.menu-title {
 .fields textarea {
   min-width: 0;
 }
+
+/* a long option, such as a country name, does not push a field over the next one */
+.fields select {
+  width: 100%;
+  min-width: 0;
+}
+
+.fields label {
+  min-width: 0;
+}
+
+.fields label.check {
+  grid-auto-flow: column;
+  justify-content: start;
+  align-items: center;
+  gap: 8px;
+}

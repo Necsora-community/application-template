@@ -71,15 +71,27 @@ test: venvs
 
 # Refresh the manifest of a published component: make manifests IDENTITY_VERSION=x.y.z
 IDENTITY_VERSION ?= 0.15.2
+{%- if anagrafica %}
+ANAGRAFICA_VERSION ?= 0.1.1
+{%- endif %}
 manifests:
 	curl -fsSL -o manifests/necsora-identity/component.yaml \
 		https://raw.githubusercontent.com/Necsora-community/necsora-identity/v$(IDENTITY_VERSION)/component.yaml
 	curl -fsSL -o manifests/necsora-identity/openapi.yaml \
 		https://raw.githubusercontent.com/Necsora-community/necsora-identity/v$(IDENTITY_VERSION)/api/openapi.yaml
+{%- if anagrafica %}
+	curl -fsSL -o manifests/necsora-anagrafica/component.yaml \
+		https://raw.githubusercontent.com/Necsora-community/necsora-anagrafica/v$(ANAGRAFICA_VERSION)/component.yaml
+	curl -fsSL -o manifests/necsora-anagrafica/openapi.yaml \
+		https://raw.githubusercontent.com/Necsora-community/necsora-anagrafica/v$(ANAGRAFICA_VERSION)/api/openapi.yaml
+{%- endif %}
 
 # Regenerate the TypeScript types of the APIs from their OpenAPI files
 api-types: check-component
 	cd frontend && CORE_OPENAPI=../$(COMPONENT_DIR)/api/openapi.yaml MODULES_OPENAPI=../$(MODULES_DIR)/api/openapi.yaml npm run api-types
+{%- if anagrafica %}
+	cd frontend && npx openapi-typescript ../manifests/necsora-anagrafica/openapi.yaml -o src/api/anagrafica.d.ts
+{%- endif %}
 
 # Build the frontend and generate the files for a single production server (see README)
 production: check-component frontend-install

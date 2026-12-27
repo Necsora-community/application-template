@@ -29,7 +29,7 @@ app_name:
     Use kebab-case: lowercase letters, digits and single dashes, starting with a letter
     {% elif app_name | length > 35 %}
     Use at most 35 characters
-    {% elif app_name in ['db', 'bus', 'gateway', 'necsora-identity', 'clerk-sync'] %}
+    {% elif app_name in ['db', 'bus', 'gateway', 'necsora-identity', 'clerk-sync', 'necsora-anagrafica'] %}
     This name is already used in application.yaml
     {% endif %}
 
@@ -50,7 +50,7 @@ component_name:
     Use kebab-case: lowercase letters, digits and single dashes, starting with a letter
     {% elif component_name | length > 40 %}
     Use at most 40 characters
-    {% elif component_name in ['db', 'bus', 'gateway', 'necsora-identity', 'clerk-sync', app_name] %}
+    {% elif component_name in ['db', 'bus', 'gateway', 'necsora-identity', 'clerk-sync', 'necsora-anagrafica', app_name] %}
     This name is already used in application.yaml
     {% endif %}
 
@@ -104,6 +104,11 @@ admin_password:
     {% if admin_password and (admin_password | length < 8 or "'" in admin_password) %}
     Use at least 8 characters, without single quotes
     {% endif %}
+
+anagrafica:
+  type: bool
+  help: Add necsora-anagrafica, the registry of people and companies, with a menu to try it?
+  default: false
 
 python_version:
   type: str

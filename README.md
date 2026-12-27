@@ -51,6 +51,13 @@ The file holds a secret: keep it readable by you only (`chmod 600`) and out of a
 Without it the values are left empty, to be written in the two files by hand. Existing files are
 never rewritten.
 
+## The registry of people and companies
+
+Answer yes to `anagrafica` (or pass `--data anagrafica=true`) to add
+[necsora-anagrafica](https://github.com/Necsora-community/necsora-anagrafica): the menu gets
+"Anagrafica", a screen to register people and companies with their addresses and contacts, and the
+administrator gets its permissions.
+
 ## Update an existing application
 
 ```bash

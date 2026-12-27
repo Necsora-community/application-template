@@ -22,6 +22,11 @@ SCOPES = [
     "{{ app_name }}:write",
     "{{ component_name }}:read",
     "{{ component_name }}:write",
+{%- if anagrafica %}
+    "necsora-anagrafica:read",
+    "necsora-anagrafica:write",
+    "necsora-anagrafica:admin",
+{%- endif %}
 ]
 
 

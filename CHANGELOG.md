@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- New question `anagrafica` (default no): adds `necsora-anagrafica` to the application, with the
+  route `/anagrafica`, the "Anagrafica" menu with a screen to try it, and its permissions to the
+  administrator.
+
+Existing applications: `copier update` adds nothing unless asked. To add the registry:
+`copier update --data anagrafica=true`, then `make admin` (sign out and in again) and `make up`.
+
 ## 0.17.1
 
 - `necsora-identity` 0.15.2, `necsora-core` 0.8.1 and `component-template` 0.9.1: when the identity
