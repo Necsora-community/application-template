@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.17.0
+
+- Spec Kit 1.4.7 is set up for Claude Code (`.specify/`, `.claude/skills/`), with a constitution in every generated application.
+- The application's component is generated from `component-template` 0.9.0.
 
 - `AGENTS.md` of generated applications lets agents publish a release once tests and CI pass, without asking.
 

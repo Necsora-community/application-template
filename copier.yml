@@ -3,6 +3,7 @@ _subdirectory: template
 _answers_file: .copier-answers.yml
 # holds what the user wrote: an update never rewrites it
 _skip_if_exists:
+  - .specify/memory/constitution.md
   - deploy/.env
   - frontend/.env.local
 
