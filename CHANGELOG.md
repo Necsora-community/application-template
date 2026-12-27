@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Generated applications are validated with `necsora-conventions` 0.6.0.
+
 ## 0.16.0
 
 - **Breaking (database):** `necsora-identity` 0.15.0 (from 0.13.0). Every table has the primary key
