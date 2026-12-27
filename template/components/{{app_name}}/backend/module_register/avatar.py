@@ -10,7 +10,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from necsora_core import Principal, require_scopes
-from sqlalchemy import Engine, delete, insert, select
+from sqlalchemy import Engine, delete, insert, select, update
 from starlette.concurrency import run_in_threadpool
 
 from .models import user_avatars
@@ -42,15 +42,21 @@ def avatar_router(engine: Engine) -> APIRouter:
         return (table.c.customer_id == caller.customer_id, table.c.subject == caller.subject)
 
     def save(caller: Principal, content_type: str, data: bytes) -> None:
+        values = {
+            "content_type": content_type,
+            "data": data,
+            "updated_at": datetime.now(UTC),
+            "updated_by": caller.subject[:200],
+        }
         with engine.begin() as connection:
-            connection.execute(delete(table).where(*own(caller)))
+            if connection.execute(update(table).where(*own(caller)).values(**values)).rowcount:
+                return
             connection.execute(
                 insert(table).values(
                     customer_id=caller.customer_id,
                     subject=caller.subject,
-                    content_type=content_type,
-                    data=data,
-                    updated_at=datetime.now(UTC),
+                    created_by=caller.subject[:200],
+                    **values,
                 )
             )
 
