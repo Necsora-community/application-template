@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.2
+
+- `necsora-identity` 0.15.1: its image contains `LICENSE` and `NOTICE`.
+
+Existing applications: `copier update`, then `make up`.
+
 ## 0.16.1
 
 - Generated applications are validated with `necsora-conventions` 0.6.0 and deployed with

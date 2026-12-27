@@ -70,7 +70,7 @@ test: venvs
 	cd components/clerk-sync/backend && . ../.venv/bin/activate && ruff check . && ruff format --check . && pytest
 
 # Refresh the manifest of a published component: make manifests IDENTITY_VERSION=x.y.z
-IDENTITY_VERSION ?= 0.15.0
+IDENTITY_VERSION ?= 0.15.1
 manifests:
 	curl -fsSL -o manifests/necsora-identity/component.yaml \
 		https://raw.githubusercontent.com/Necsora-community/necsora-identity/v$(IDENTITY_VERSION)/component.yaml
