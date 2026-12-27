@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `AGENTS.md` of generated applications lets agents publish a release once tests and CI pass, without asking.
+
 ## 0.16.2
 
 - `necsora-identity` 0.15.1: its image contains `LICENSE` and `NOTICE`.
