@@ -3,11 +3,16 @@ import json
 import urllib.request
 
 import pytest
+from alembic.autogenerate import compare_metadata
+from alembic.migration import MigrationContext
 from fastapi.testclient import TestClient
 from necsora_core.events import make_event, subject_for
 
+from clerk_sync import SCHEMA
+from clerk_sync.db import make_engine, run_migrations
 from clerk_sync.handlers import USER_CREATED, USER_DEACTIVATED
 from clerk_sync.main import build_app
+from clerk_sync.models import metadata
 from clerk_sync.settings import Settings
 
 
@@ -77,3 +82,10 @@ def test_a_deactivated_user_is_banned(tmp_path, clerk):
 def test_nothing_is_sent_for_others_or_without_a_key(tmp_path, clerk, options):
     deliver(tmp_path, USER_CREATED, NEW, **options)
     assert clerk["calls"] == []
+
+
+def test_the_migrated_schema_is_the_one_of_the_models(tmp_path):
+    engine = make_engine(f"sqlite:///{tmp_path / 'schema.db'}", SCHEMA)
+    run_migrations(engine)
+    with engine.connect() as connection:
+        assert compare_metadata(MigrationContext.configure(connection), metadata) == []
