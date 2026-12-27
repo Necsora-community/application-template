@@ -1,8 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.16.1
 
-- Generated applications are validated with `necsora-conventions` 0.6.0.
+- Generated applications are validated with `necsora-conventions` 0.6.0 and deployed with
+  `necsora-deployer` 0.1.1.
+
+Existing applications: `copier update`.
 
 ## 0.16.0
 
