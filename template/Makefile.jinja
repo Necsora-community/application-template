@@ -7,7 +7,7 @@ MODULES_DIR := components/{{ app_name }}
 
 COMPONENT_TEMPLATE ?= gh:necsora-community/component-template
 # Release of component-template the component is generated from
-COMPONENT_TEMPLATE_REF ?= v0.9.0
+COMPONENT_TEMPLATE_REF ?= v0.9.1
 CONVENTIONS ?= git+https://github.com/Necsora-community/necsora-conventions@v0.6.0
 DEPLOYER ?= git+https://github.com/Necsora-community/necsora-deployer@v0.1.1
 VALIDATE ?= uvx --from $(CONVENTIONS) necsora-validate
@@ -70,7 +70,7 @@ test: venvs
 	cd components/clerk-sync/backend && . ../.venv/bin/activate && ruff check . && ruff format --check . && pytest
 
 # Refresh the manifest of a published component: make manifests IDENTITY_VERSION=x.y.z
-IDENTITY_VERSION ?= 0.15.1
+IDENTITY_VERSION ?= 0.15.2
 manifests:
 	curl -fsSL -o manifests/necsora-identity/component.yaml \
 		https://raw.githubusercontent.com/Necsora-community/necsora-identity/v$(IDENTITY_VERSION)/component.yaml

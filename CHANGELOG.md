@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.17.1
+
+- `necsora-identity` 0.15.2, `necsora-core` 0.8.1 and `component-template` 0.9.1: when the identity
+  provider cannot be reached, requests get 503 instead of 500 or 401.
+
+Existing applications: `copier update`, then `make up`.
+
 ## 0.17.0
 
 - Spec Kit 1.4.7 is set up for Claude Code (`.specify/`, `.claude/skills/`), with a constitution in every generated application.
