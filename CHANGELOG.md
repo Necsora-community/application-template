@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.18.0
 
 - Row-Level Security on PostgreSQL in the module register and, with `component-template` 0.10.0,
   in the application's component: requests and event consumers only reach their tenant's rows.
