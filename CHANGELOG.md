@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.19.0
+
+- **Breaking:** `components/clerk-sync` is gone: `necsora-identity` 0.16.0 keeps Clerk aligned by
+  itself.
+
+Existing applications: `copier update`, then in `deploy/.env` rename `CLERK_SYNC_SECRET_KEY` to
+`NECSORA_IDENTITY_CLERK_SECRET_KEY`, delete `components/clerk-sync/` if anything is left in it, and
+`make up`. Do not keep both running: Clerk would be called twice. The database schema `clerk_sync`
+is no longer used and is left in place.
+
 ## 0.18.0
 
 - Row-Level Security on PostgreSQL in the module register and, with `component-template` 0.10.0,

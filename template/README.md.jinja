@@ -10,7 +10,6 @@ by [`application.yaml`](application.yaml).
 | `application.yaml` | Components, resources and gateway routes |
 | `components/{{ component_name }}/` | The application's own logic |
 | `components/{{ app_name }}/` | Register of the modules installed in each tenant |
-| `components/clerk-sync/` | Creates in Clerk the users created in identity |
 | `frontend/` | React app (Vite), with optional sign-in through Clerk |
 | `manifests/` | Copies of the manifests of the published components |
 | `deploy/` | Generated files, not committed |
@@ -134,7 +133,7 @@ components, which check it.
    ```
    OIDC_ISSUER_URL=https://your-instance.clerk.accounts.dev
    OIDC_AUDIENCE={{ app_name }}
-   CLERK_SYNC_SECRET_KEY=sk_test_...
+   NECSORA_IDENTITY_CLERK_SECRET_KEY=sk_test_...
    ```
 
    The template creates both files, filled in with the values preset in your Copier settings (see the
@@ -170,14 +169,14 @@ The two lists are kept aligned:
 
 - **Clerk to identity:** at the first sign-in the frontend calls `PUT /v1/tenants/{tenantId}/me`,
   which creates the user, or links the one with the same verified email, in the group `users`.
-- **identity to Clerk:** `components/clerk-sync` follows the events of identity. A user created
+- **identity to Clerk:** `necsora-identity` follows its own events. A user created
   there (by the API too) gets a Clerk account and signs in with the code sent by email; a
   deactivated user is banned. It needs the secret key of the Clerk instance in
   `deploy/.env`, which git ignores (Clerk calls it
   `CLERK_SECRET_KEY`; here the name is):
 
   ```
-  CLERK_SYNC_SECRET_KEY=sk_test_...
+  NECSORA_IDENTITY_CLERK_SECRET_KEY=sk_test_...
   ```
 
   Without it nothing is sent to Clerk. Users that existed on one side only are not aligned

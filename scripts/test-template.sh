@@ -18,7 +18,7 @@ copier copy --defaults --vcs-ref HEAD --data app_name=sample \
   "$TEMPLATE" "$keyed" > /dev/null
 grep -qx "OIDC_ISSUER_URL=" "$keyed/deploy/.env"
 grep -qx "OIDC_AUDIENCE=sample" "$keyed/deploy/.env"
-grep -qx "CLERK_SYNC_SECRET_KEY=" "$keyed/deploy/.env"
+grep -qx "NECSORA_IDENTITY_CLERK_SECRET_KEY=" "$keyed/deploy/.env"
 grep -qx "VITE_CLERK_PUBLISHABLE_KEY=" "$keyed/frontend/.env.local"
 git -C "$keyed" init -q && git -C "$keyed" check-ignore -q deploy/.env
 git -C "$keyed" check-ignore -q frontend/.env.local
@@ -42,7 +42,7 @@ COPIER_SETTINGS_PATH="$WORK/preset.yml" copier copy --defaults --vcs-ref HEAD --
   "$TEMPLATE" "$preset" > /dev/null
 grep -qx "OIDC_ISSUER_URL=https://sample.clerk.accounts.dev" "$preset/deploy/.env"
 grep -qx "OIDC_AUDIENCE=sample" "$preset/deploy/.env"
-grep -qx "CLERK_SYNC_SECRET_KEY=sk_test_preset" "$preset/deploy/.env"
+grep -qx "NECSORA_IDENTITY_CLERK_SECRET_KEY=sk_test_preset" "$preset/deploy/.env"
 grep -qx "VITE_CLERK_PUBLISHABLE_KEY=$publishable" "$preset/frontend/.env.local"
 if grep -rl sk_test_preset "$preset" | grep -vx "$preset/deploy/.env"; then
   echo "the secret key was written outside deploy/.env" >&2
@@ -59,7 +59,7 @@ if grep -q "pa\$\$" "$admin/.copier-answers.yml"; then
   echo "the administrator password was saved in the answers file" >&2
   exit 1
 fi
-sed -i 's/^CLERK_SYNC_SECRET_KEY=.*/CLERK_SYNC_SECRET_KEY=sk_test_fake/' "$admin/deploy/.env"
+sed -i 's/^NECSORA_IDENTITY_CLERK_SECRET_KEY=.*/NECSORA_IDENTITY_CLERK_SECRET_KEY=sk_test_fake/' "$admin/deploy/.env"
 python3 - "$admin" <<'PY'
 import importlib.util, io, json, pathlib, sys, urllib.request
 
@@ -101,7 +101,7 @@ for multi in true false; do
   make -C "$app" component validate deploy frontend-install frontend-check
   # the version of necsora-core on the modules screen is the one the components are built with
   core=$(sed -nE "s/.*name: 'necsora-core', version: '([^']+)'.*/\1/p" "$app/frontend/src/Modules.tsx")
-  for component in sample clerk-sync; do
+  for component in sample; do
     grep -q "necsora-core@v$core\"" "$app/components/$component/backend/pyproject.toml"
   done
   # the component comes with its environment, and the tests of all components run without activating it
@@ -117,14 +117,17 @@ for multi in true false; do
     echo "authentication is not on by default" >&2
     exit 1
   fi
-  OIDC_ISSUER_URL=https://issuer.test OIDC_AUDIENCE=sample \
-    docker compose -f "$app/deploy/docker-compose.yaml" config --quiet
+  OIDC_ISSUER_URL=https://issuer.test OIDC_AUDIENCE=sample NECSORA_IDENTITY_CLERK_SECRET_KEY=sk_test_fake \
+    docker compose -f "$app/deploy/docker-compose.yaml" config > "$WORK/compose.yaml"
+  # identity gets what it needs to keep Clerk aligned
+  grep -q "NECSORA_IDENTITY_CLERK_SECRET_KEY: sk_test_fake" "$WORK/compose.yaml"
+  grep -q "NECSORA_IDENTITY_CLERK_CUSTOMER: sample" "$WORK/compose.yaml"
   # a multi-tenant component can be installed per tenant
   if [ "$multi" = true ]; then
     grep -q "/v1/tenants/{tenantId}/installation" "$app/components/sample-core/api/openapi.yaml"
   fi
   # lint and tests of the components that come with the template
-  for component in sample clerk-sync; do
+  for component in sample; do
     (
       cd "$app/components/$component/backend"
       uv venv -q "$WORK/venv-$component-$multi"
