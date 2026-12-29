@@ -22,7 +22,7 @@ export default function Credentials() {
 }
 
 // The new address gets a code and, once verified, becomes the main one. The old one stays on the
-// Clerk account: necsora-identity keeps the email of the first sign-in, and clerk-sync finds the
+// Clerk account: necsora-identity keeps the email of the first sign-in, and it finds the
 // account by it to ban a deactivated user.
 function Email({ user }: { user: ClerkUser }) {
   const { t } = useI18n()
@@ -141,7 +141,7 @@ const PASSWORD_ERRORS: Record<string, MessageKey> = {
   form_password_not_strong_enough: 'password.error.weak',
 }
 
-// Accounts created by clerk-sync, or signed up with a code, have no password yet: they set one.
+// Accounts created by necsora-identity, or signed up with a code, have no password yet: they set one.
 function Password({ user }: { user: ClerkUser }) {
   const { t } = useI18n()
   const [current, setCurrent] = useState('')

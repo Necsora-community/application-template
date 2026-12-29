@@ -35,7 +35,7 @@ component:
 
 # One virtual environment per component, in components/<name>/.venv, with its dependencies
 venvs: check-component
-	@for dir in $(COMPONENT_DIR) $(MODULES_DIR) components/clerk-sync; do \
+	@for dir in $(COMPONENT_DIR) $(MODULES_DIR); do \
 		uv venv --allow-existing --seed --python {{ python_version }} $$dir/.venv \
 		&& VIRTUAL_ENV=$(CURDIR)/$$dir/.venv uv pip install -e "$$dir/backend[dev]" || exit 1; \
 	done
@@ -47,7 +47,6 @@ validate: check-component
 	$(VALIDATE) application.yaml --components manifests
 	$(VALIDATE) $(COMPONENT_DIR)/component.yaml --check-files
 	$(VALIDATE) $(MODULES_DIR)/component.yaml --check-files
-	$(VALIDATE) components/clerk-sync/component.yaml --check-files
 
 # deploy/ is generated: change application.yaml, not the files in it
 deploy: check-component
@@ -80,10 +79,9 @@ test-db:
 test: venvs $(TEST_DB_DEPS)
 	cd $(COMPONENT_DIR)/backend && . ../.venv/bin/activate && ruff check . && ruff format --check . && pytest
 	cd $(MODULES_DIR)/backend && . ../.venv/bin/activate && ruff check . && ruff format --check . && pytest
-	cd components/clerk-sync/backend && . ../.venv/bin/activate && ruff check . && ruff format --check . && pytest
 
 # Refresh the manifest of a published component: make manifests IDENTITY_VERSION=x.y.z
-IDENTITY_VERSION ?= 0.15.2
+IDENTITY_VERSION ?= 0.16.0
 manifests:
 	curl -fsSL -o manifests/necsora-identity/component.yaml \
 		https://raw.githubusercontent.com/Necsora-community/necsora-identity/v$(IDENTITY_VERSION)/component.yaml

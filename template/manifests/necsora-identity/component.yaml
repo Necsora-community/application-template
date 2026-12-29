@@ -2,7 +2,7 @@ apiVersion: necsora.com/v0
 kind: Component
 metadata:
   name: necsora-identity
-  version: 0.15.2
+  version: 0.16.0
   description: "Users, roles and agent clients per tenant, linked to an external identity provider"
   license: AGPL-3.0-only
   repository: https://github.com/Necsora-community/necsora-identity
@@ -10,7 +10,7 @@ metadata:
   maturity: experimental
 
 runtime:
-  image: ghcr.io/necsora-community/necsora-identity:0.15.2
+  image: ghcr.io/necsora-community/necsora-identity:0.16.0
   port: 8080
 
 provides:
@@ -105,6 +105,16 @@ config:
   - name: NECSORA_IDENTITY_MIGRATE_ON_START
     description: Apply database migrations when the service starts
     default: true
+  - name: NECSORA_IDENTITY_CLERK_SECRET_KEY
+    description: Secret key of the Clerk instance; empty turns the synchronization off
+    default: ""
+    secret: true
+  - name: NECSORA_IDENTITY_CLERK_CUSTOMER
+    description: Customer tenant (the token's tid) whose users are synchronized
+    default: ""
+  - name: NECSORA_IDENTITY_CLERK_SCOPES
+    description: Scopes a role named after them gives to a Clerk account, space separated
+    default: ""
 
 security:
   auth: oidc
