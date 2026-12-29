@@ -12,17 +12,19 @@ from fastapi import FastAPI, Request
 from necsora_core import (
     HttpModules,
     ModuleRegistry,
-    UsageMeter,
     create_app,
     registry_router,
     usage_router,
 )
 from sqlalchemy import text
+from sqlalchemy.exc import DataError
 
 from . import COMPONENT, SCHEMA, __version__
 from .avatar import avatar_router
 from .db import make_engine, run_migrations
+from .errors import invalid_value
 from .models import registry_tables, usage_tables
+from .rls import SystemUsageMeter
 from .settings import Settings
 
 _authorization: ContextVar[str | None] = ContextVar("authorization", default=None)
@@ -57,8 +59,10 @@ def build_app(settings: Settings | None = None) -> FastAPI:
         description="Register of the modules installed in each application tenant",
         ready_checks={"database": database_ready},
         lifespan=lifespan,
-        usage=UsageMeter(engine, usage_tables),
+        usage=SystemUsageMeter(engine, usage_tables),
     )
+
+    app.state.engine = engine
 
     @app.middleware("http")
     async def keep_token(request: Request, call_next):
@@ -73,4 +77,5 @@ def build_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(registry_router(registry, COMPONENT), prefix="/v1")
     app.include_router(avatar_router(engine), prefix="/v1")
     app.include_router(usage_router(COMPONENT), prefix="/v1")
+    app.add_exception_handler(DataError, invalid_value)
     return app

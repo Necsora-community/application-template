@@ -23,5 +23,6 @@ class Settings(ComponentSettings):
 
     @property
     def module_urls(self) -> dict[str, str]:
-        pairs = (p.partition("=") for p in self.{{ snake }}_module_urls.split(",") if p.strip())
+        urls = self.{{ snake }}_module_urls.split(",")
+        pairs = (p.partition("=") for p in urls if p.strip())
         return {name.strip(): url.strip() for name, _, url in pairs}
