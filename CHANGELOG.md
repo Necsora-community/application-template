@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- Row-Level Security on PostgreSQL in the module register and, with `component-template` 0.10.0,
+  in the application's component: requests and event consumers only reach their tenant's rows.
+- **Breaking:** the backend tests run on PostgreSQL only; `make test` starts it with Docker, or
+  uses `TEST_DATABASE_URL`.
+- A NUL character in the input of the module register is a 422 instead of a 500.
+
+Existing applications: `copier update`, then `make up`. The database user needs `CREATEROLE`. The
+component is updated on its own (`copier update` in `components/<name>/`): see the upgrade notes
+of `component-template` 0.10.0.
+
 ## 0.17.1
 
 - `necsora-identity` 0.15.2, `necsora-core` 0.8.1 and `component-template` 0.9.1: when the identity

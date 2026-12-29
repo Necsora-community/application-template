@@ -7,6 +7,7 @@ from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 from fastapi.testclient import TestClient
 from necsora_core.events import make_event, subject_for
+from sqlalchemy import text
 
 from clerk_sync import SCHEMA
 from clerk_sync.db import make_engine, run_migrations
@@ -34,10 +35,10 @@ def clerk(monkeypatch):
     return state
 
 
-def deliver(tmp_path, type_, data, *, customer="acme", secret="test-key"):
+def deliver(db_url, type_, data, *, customer="acme", secret="test-key"):
     settings = Settings(
         _env_file=None,
-        db_url=f"sqlite:///{tmp_path / 'test.db'}",
+        db_url=db_url,
         auth_mode="none",
         clerk_sync_secret_key=secret,
         clerk_sync_customer="acme",
@@ -52,8 +53,8 @@ def deliver(tmp_path, type_, data, *, customer="acme", secret="test-key"):
 NEW = {"userId": "u1", "email": "ada@example.com", "displayName": "Ada Lovelace"}
 
 
-def test_a_new_user_gets_an_account(tmp_path, clerk):
-    deliver(tmp_path, USER_CREATED, NEW)
+def test_a_new_user_gets_an_account(db_url, clerk):
+    deliver(db_url, USER_CREATED, NEW)
     assert clerk["calls"][-1] == (
         "POST",
         "/users",
@@ -66,26 +67,27 @@ def test_a_new_user_gets_an_account(tmp_path, clerk):
     )
 
 
-def test_an_existing_account_is_left_alone(tmp_path, clerk):
+def test_an_existing_account_is_left_alone(db_url, clerk):
     clerk["users"]["ada@example.com"] = "user_1"
-    deliver(tmp_path, USER_CREATED, NEW)
+    deliver(db_url, USER_CREATED, NEW)
     assert [c[0] for c in clerk["calls"]] == ["GET"]
 
 
-def test_a_deactivated_user_is_banned(tmp_path, clerk):
+def test_a_deactivated_user_is_banned(db_url, clerk):
     clerk["users"]["ada@example.com"] = "user_1"
-    deliver(tmp_path, USER_DEACTIVATED, {"userId": "u1", "email": "ada@example.com"})
+    deliver(db_url, USER_DEACTIVATED, {"userId": "u1", "email": "ada@example.com"})
     assert clerk["calls"][-1][:2] == ("POST", "/users/user_1/ban")
 
 
 @pytest.mark.parametrize("options", [{"customer": "other"}, {"secret": ""}])
-def test_nothing_is_sent_for_others_or_without_a_key(tmp_path, clerk, options):
-    deliver(tmp_path, USER_CREATED, NEW, **options)
+def test_nothing_is_sent_for_others_or_without_a_key(db_url, clerk, options):
+    deliver(db_url, USER_CREATED, NEW, **options)
     assert clerk["calls"] == []
 
 
-def test_the_migrated_schema_is_the_one_of_the_models(tmp_path):
-    engine = make_engine(f"sqlite:///{tmp_path / 'schema.db'}", SCHEMA)
+def test_the_migrated_schema_is_the_one_of_the_models(db_url):
+    engine = make_engine(db_url, SCHEMA)
     run_migrations(engine)
     with engine.connect() as connection:
+        connection.execute(text(f"SET search_path TO {SCHEMA}"))
         assert compare_metadata(MigrationContext.configure(connection), metadata) == []

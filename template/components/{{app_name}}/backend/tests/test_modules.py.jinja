@@ -9,15 +9,11 @@ from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.migration import MigrationContext
-from fastapi.testclient import TestClient
-from necsora_core.testing import LocalIssuer
 from sqlalchemy import text
 
 from module_register import COMPONENT, SCHEMA
 from module_register.db import MIGRATIONS_DIR, make_engine, run_migrations
-from module_register.main import build_app
 from module_register.models import metadata
-from module_register.settings import Settings
 
 BASE = "/v1/tenants/fit-point/modules"
 CONTRACT = Path(__file__).parent.parent.parent / "api" / "openapi.yaml"
@@ -39,29 +35,6 @@ def calls(monkeypatch):
 
     monkeypatch.setattr(urllib.request, "urlopen", urlopen)
     return seen
-
-
-@pytest.fixture
-def issuer():
-    return LocalIssuer(audience=COMPONENT)
-
-
-@pytest.fixture
-def client(tmp_path, issuer):
-    db_url = f"sqlite:///{tmp_path / 'test.db'}"
-    app = build_app(
-        Settings(
-            _env_file=None,
-            db_url=db_url,
-            auth_mode="oidc",
-            oidc_issuer_url="https://issuer.test",
-            oidc_audience=COMPONENT,
-        )
-    )
-    issuer.install(app)
-    with TestClient(app) as test_client:
-        test_client.db_url = db_url
-        yield test_client
 
 
 def headers(issuer, *actions, customer="customer-a"):
@@ -136,7 +109,7 @@ def test_a_photo_records_who_wrote_it(client, issuer):
     url = "/v1/me/avatar"
     ada = issuer.headers("ada", customer="customer-a")
     png = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
-    rows = text("SELECT id_user_avatars, created_by, updated_by FROM user_avatars")
+    rows = text(f"SELECT id_user_avatars, created_by, updated_by FROM {SCHEMA}.user_avatars")
     engine = make_engine(client.db_url, SCHEMA)
     for _ in range(2):  # a new photo changes the row, it does not replace it
         assert client.put(url, content=png, headers=ada).status_code == 204
@@ -145,27 +118,29 @@ def test_a_photo_records_who_wrote_it(client, issuer):
     engine.dispose()
 
 
-def test_existing_photos_survive_the_new_keys(tmp_path):
-    engine = make_engine(f"sqlite:///{tmp_path / 'old.db'}", SCHEMA)
+def test_existing_photos_survive_the_new_keys(db_url):
+    engine = make_engine(db_url, SCHEMA)
     config = Config()
     config.set_main_option("script_location", str(MIGRATIONS_DIR))
     with engine.begin() as connection:
         config.attributes["connection"] = connection
         command.upgrade(config, "0004")
+        connection.execute(text(f"SET search_path TO {SCHEMA}"))
         connection.execute(
             text(
                 "INSERT INTO user_avatars (customer_id, subject, content_type, data, updated_at) "
-                "VALUES ('c', 'ada', 'image/png', x'00', '2026-01-01')"
+                "VALUES ('c', 'ada', 'image/png', '\\x00', '2026-01-01')"
             )
         )
     run_migrations(engine)
     with engine.connect() as connection:
-        row = connection.execute(text("SELECT * FROM user_avatars")).mappings().one()
+        row = connection.execute(text(f"SELECT * FROM {SCHEMA}.user_avatars")).mappings().one()
     assert (row["id_user_avatars"], row["subject"], row["created_by"]) == (1, "ada", "ada")
 
 
-def test_the_migrated_schema_is_the_one_of_the_models(tmp_path):
-    engine = make_engine(f"sqlite:///{tmp_path / 'schema.db'}", SCHEMA)
+def test_the_migrated_schema_is_the_one_of_the_models(db_url):
+    engine = make_engine(db_url, SCHEMA)
     run_migrations(engine)
     with engine.connect() as connection:
+        connection.execute(text(f"SET search_path TO {SCHEMA}"))
         assert compare_metadata(MigrationContext.configure(connection), metadata) == []
