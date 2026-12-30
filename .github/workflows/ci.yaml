@@ -18,13 +18,5 @@ jobs:
         with:
           node-version: "22"
       - run: pip install copier uv
-      # some Necsora repositories are private: without the secret, only the public ones are reached
-      - name: Read access to the private repositories
-        env:
-          TOKEN: ${{ secrets.NECSORA_READ_TOKEN }}
-        run: |
-          if [ -n "$TOKEN" ]; then
-            git config --global url."https://x-access-token:${TOKEN}@github.com/Necsora-community/".insteadOf https://github.com/Necsora-community/
-          fi
       - run: git config --global user.email ci@necsora.com && git config --global user.name ci
       - run: ./scripts/test-template.sh
