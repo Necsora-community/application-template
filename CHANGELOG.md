@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.19.2
+
+- necsora-core 0.9.0, which now holds the former necsora-conventions: `make validate` takes the
+  validator from it. necsora-deployer 0.2.0, component-template 0.10.1.
+
+Existing applications: `copier update`, then `make up`.
+
 ## 0.19.1
 
 - `necsora-identity` 0.17.0. Its image also serves its own frontend; the application keeps using its
