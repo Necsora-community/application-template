@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.19.1
+
+- `necsora-identity` 0.17.0. Its image also serves its own frontend; the application keeps using its
+  own, so nothing changes for users.
+
+Existing applications: `copier update`, then `make up`.
+
 ## 0.19.0
 
 - **Breaking:** `components/clerk-sync` is gone: `necsora-identity` 0.16.0 keeps Clerk aligned by
