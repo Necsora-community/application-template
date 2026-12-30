@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.19.3
+
+- necsora-core 0.11.0, which now holds the former necsora-deployer: `make deploy` takes it from there.
+  component-template 0.10.3.
+
+Existing applications: `copier update`, then `make up`.
+
 ## 0.19.2
 
 - necsora-core 0.9.0, which now holds the former necsora-conventions: `make validate` takes the

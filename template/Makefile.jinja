@@ -7,9 +7,9 @@ MODULES_DIR := components/{{ app_name }}
 
 COMPONENT_TEMPLATE ?= gh:necsora-community/component-template
 # Release of component-template the component is generated from
-COMPONENT_TEMPLATE_REF ?= v0.10.1
-CONVENTIONS ?= git+https://github.com/Necsora-community/necsora-core@v0.9.0
-DEPLOYER ?= git+https://github.com/Necsora-community/necsora-deployer@v0.2.0
+COMPONENT_TEMPLATE_REF ?= v0.10.3
+CONVENTIONS ?= git+https://github.com/Necsora-community/necsora-core@v0.11.0
+DEPLOYER ?= git+https://github.com/Necsora-community/necsora-core@v0.11.0
 VALIDATE ?= uvx --from $(CONVENTIONS) necsora-validate
 DEPLOY ?= uvx --from $(DEPLOYER) necsora-deploy
 COMPOSE := docker compose -p {{ app_name }} -f deploy/docker-compose.yaml
